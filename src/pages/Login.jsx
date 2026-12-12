@@ -19,9 +19,9 @@ export default function Login() {
 
   return (
     <div className="auth">
-      <div className="auth-marca">
-        <div className="logo">🥗</div>
-        <h1>Nutri<span>Chat</span></h1>
+      <div className="auth-marca marmol">
+        <img className="logo" src="/icon-192.png" alt="" />
+        <h1>NutriChat</h1>
         <p>Registrá lo que comés y llegá a tu objetivo.</p>
       </div>
 

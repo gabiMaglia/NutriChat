@@ -1,6 +1,7 @@
 // Calculadora de metas — copia de api/helpers/metas.php (si cambia una,
 // cambia la otra). Se usa en el navegador para mostrar el cálculo mientras
 // la persona completa sus datos; lo que se guarda lo calcula el servidor.
+import { Flame, Dumbbell, Scale, Target, Zap, Salad } from 'lucide-react'
 
 export const ACTIVIDADES = [
   { valor: 'sedentario',            label: 'Sedentario',          detalle: 'Poco o nada de ejercicio',   factor: 1.2 },
@@ -11,12 +12,12 @@ export const ACTIVIDADES = [
 ]
 
 export const OBJETIVOS = [
-  { valor: 'bajar_grasa',   label: 'Bajar grasa',           emoji: '🔥', pct: -0.18, prot: 2.2, gras: 0.9, ajuste: 'déficit del 18%' },
-  { valor: 'ganar_masa',    label: 'Ganar músculo',         emoji: '💪', pct: 0.12,  prot: 2.0, gras: 1.0, ajuste: 'superávit del 12%' },
-  { valor: 'recomposicion', label: 'Recomposición',         emoji: '⚖️', pct: -0.05, prot: 2.2, gras: 0.9, ajuste: 'déficit leve del 5%' },
-  { valor: 'mantenimiento', label: 'Mantenerme',            emoji: '🎯', pct: 0,     prot: 1.8, gras: 1.0, ajuste: 'sin ajuste' },
-  { valor: 'rendimiento',   label: 'Rendimiento deportivo', emoji: '⚡', pct: 0.08,  prot: 1.8, gras: 1.0, ajuste: 'superávit del 8%' },
-  { valor: 'salud_general', label: 'Comer más sano',        emoji: '🥗', pct: 0,     prot: 1.6, gras: 1.0, ajuste: 'sin ajuste' },
+  { valor: 'bajar_grasa',   label: 'Bajar grasa',           emoji: '🔥', icono: Flame, pct: -0.18, prot: 2.2, gras: 0.9, ajuste: 'déficit del 18%' },
+  { valor: 'ganar_masa',    label: 'Ganar músculo',         emoji: '💪', icono: Dumbbell, pct: 0.12,  prot: 2.0, gras: 1.0, ajuste: 'superávit del 12%' },
+  { valor: 'recomposicion', label: 'Recomposición',         emoji: '⚖️', icono: Scale, pct: -0.05, prot: 2.2, gras: 0.9, ajuste: 'déficit leve del 5%' },
+  { valor: 'mantenimiento', label: 'Mantenerme',            emoji: '🎯', icono: Target, pct: 0,     prot: 1.8, gras: 1.0, ajuste: 'sin ajuste' },
+  { valor: 'rendimiento',   label: 'Rendimiento deportivo', emoji: '⚡', icono: Zap, pct: 0.08,  prot: 1.8, gras: 1.0, ajuste: 'superávit del 8%' },
+  { valor: 'salud_general', label: 'Comer más sano',        emoji: '🥗', icono: Salad, pct: 0,     prot: 1.6, gras: 1.0, ajuste: 'sin ajuste' },
 ]
 
 export function edadDesde(fechaNac) {

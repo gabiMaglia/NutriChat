@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { api } from '../lib/api'
 import { etapa } from '../lib/nutricion'
 import { num } from '../lib/fechas'
-import { Vacio, toast } from '../components/ui'
+import { Star, Trash2 } from 'lucide-react'
+import { IconoTenido, Vacio, toast } from '../components/ui'
 
 // Grupos (combos de ACTIVA2): comidas que se repiten y se cargan de un toque.
 // Se crean solos cuando la app detecta una comida repetida, o desde acá.
@@ -19,20 +20,20 @@ export default function Grupos() {
 
   return (
     <div className="pagina">
-      <header className="cabecera"><h1>Mis grupos</h1></header>
-      <p className="ayuda">Cuando cargues la misma comida varias veces te vamos a ofrecer guardarla acá. Después la sumás con la ⭐ de cada comida.</p>
+      <header className="cabecera marmol"><div><div className="saludo">Comidas que repetís</div><h1>Mis grupos</h1></div></header>
+      <p className="ayuda">Cuando cargues la misma comida varias veces te vamos a ofrecer guardarla acá. Después la sumás con la estrella de cada comida.</p>
 
       {!grupos ? <div className="spinner centrado" /> : grupos.length === 0
-        ? <Vacio icono="⭐">Todavía no tenés grupos.</Vacio>
+        ? <Vacio icono={Star}>Todavía no tenés grupos.</Vacio>
         : grupos.map(g => {
           const kcal = g.alimentos.reduce((s, a) => s + a.calorias * a.cantidad_g / 100, 0)
           const e = g.etapa ? etapa(g.etapa) : null
           return (
-            <section className="tarjeta" key={g.id}>
+            <section className="tarjeta etapa" key={g.id}>
               <div className="etapa-cabecera">
-                <span className="etapa-emoji">{e?.emoji || '⭐'}</span>
+                <IconoTenido icono={e?.icono || Star} color={e?.color || '#D4A848'} />
                 <div className="etapa-titulo"><b>{g.nombre}</b><small>{e ? e.label + ' · ' : ''}{num(kcal)} kcal</small></div>
-                <button className="btn-icono" onClick={() => borrar(g)} aria-label="Borrar grupo">🗑</button>
+                <button className="btn-icono" onClick={() => borrar(g)} aria-label="Borrar grupo"><Trash2 size={18} /></button>
               </div>
               <div className="etapa-lista">
                 {g.alimentos.map(a => (

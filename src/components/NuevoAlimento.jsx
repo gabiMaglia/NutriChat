@@ -18,7 +18,7 @@ export default function NuevoAlimento({ nombreInicial = '', onCreado }) {
     try {
       const datos = Object.fromEntries(Object.entries(a).filter(([, v]) => v !== ''))
       const { id } = await api.crearAlimento(datos)
-      toast('Alimento cargado ✓')
+      toast('Alimento cargado')
       onCreado(await api.alimento(id))
     } catch (err) {
       toast(err.message, true)

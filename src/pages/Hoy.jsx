@@ -3,7 +3,8 @@ import { useAuth } from '../context/Auth'
 import { api } from '../lib/api'
 import { ETAPAS, PATRONES, clasificarPatron, metasDe, totalesDe } from '../lib/nutricion'
 import { fechaLarga, hoyStr, num, sumarDias } from '../lib/fechas'
-import { Barra, Macro, Modal, toast } from '../components/ui'
+import { ChevronLeft, ChevronRight, Droplet, Minus, Plus, Star, X } from 'lucide-react'
+import { Barra, IconoTenido, Macro, Modal, toast } from '../components/ui'
 import Buscador from '../components/Buscador'
 
 const PRINCIPALES = ['desayuno', 'almuerzo', 'merienda', 'cena']
@@ -50,7 +51,7 @@ export default function Hoy() {
     setBuscador(null)
     setElegirGrupo(null)
     await cargar()
-    toast(`Agregado a ${etapa.label} ✓`)
+    toast(`Agregado a ${etapa.label}`)
     // ¿Esta comida ya se repitió lo suficiente como para guardarla como grupo?
     if (!comboId && alimentos.length > 1) {
       const r = await api.sugerirGrupo(etapa.tipo, alimentos.map(a => a.alimento_id)).catch(() => null)
@@ -69,57 +70,65 @@ export default function Hoy() {
     try {
       await api.crearGrupo({ nombre: sugerencia.nombre, etapa: sugerencia.etapa.tipo, alimentos: sugerencia.alimentos })
       setGrupos(await api.grupos())
-      toast('Grupo guardado ⭐')
+      toast('Grupo guardado')
     } catch (e) { toast(e.message, true) }
     setSugerencia(null)
   }
 
-  const calColor = tot.cal > metas.calorias_meta * 1.05 ? 'var(--red)' : 'var(--accent)'
+  const pasado = tot.cal > metas.calorias_meta
+  const pct = metas.calorias_meta > 0 ? Math.round((tot.cal / metas.calorias_meta) * 100) : 0
+  const calColor = tot.cal > metas.calorias_meta * 1.05
+    ? 'var(--negative)'
+    : 'linear-gradient(90deg, var(--accent), var(--primary))'
+  const litros = (ml) => (ml / 1000).toLocaleString('es-AR', { maximumFractionDigits: 2 })
 
   return (
     <div className="pagina">
-      <header className="cabecera">
+      <header className="cabecera marmol">
         <div>
           <div className="saludo">Hola, {perfil.nombre.split(' ')[0]}</div>
           <h1>{fecha === hoyStr() ? 'Hoy' : fechaLarga(fecha)}</h1>
         </div>
         <div className="fecha-nav">
-          <button className="btn-icono" onClick={() => setFecha(sumarDias(fecha, -1))} aria-label="Día anterior">‹</button>
-          <button className="btn-icono" onClick={() => setFecha(sumarDias(fecha, 1))} disabled={fecha >= hoyStr()} aria-label="Día siguiente">›</button>
+          <button className="btn-icono" onClick={() => setFecha(sumarDias(fecha, -1))} aria-label="Día anterior"><ChevronLeft size={22} /></button>
+          <button className="btn-icono" onClick={() => setFecha(sumarDias(fecha, 1))} disabled={fecha >= hoyStr()} aria-label="Día siguiente"><ChevronRight size={22} /></button>
         </div>
       </header>
 
       <section className="tarjeta resumen">
         <div className="resumen-top">
           <div>
-            <span className="resumen-kcal" style={{ color: calColor }}>{num(tot.cal)}</span>
-            <span className="resumen-meta"> / {num(metas.calorias_meta)} kcal</span>
+            <span className="etiqueta">Consumidas</span>
+            <span className="cifra cifra-xl">{num(tot.cal)}</span>
           </div>
-          {patron && todos.length > 0 && <span className="chip-patron" style={{ color: patron.color }}>{patron.emoji} {patron.label}</span>}
+          <div>
+            <span className="etiqueta">{pasado ? 'Te pasaste' : 'Restan'}</span>
+            <span className={'cifra cifra-xl ' + (pasado ? 'negativo' : 'positivo')}>{num(Math.abs(metas.calorias_meta - tot.cal))}</span>
+          </div>
         </div>
-        <Barra valor={tot.cal} meta={metas.calorias_meta} color={calColor} alto={8} />
-        <div className="resumen-restan">
-          {tot.cal <= metas.calorias_meta
-            ? <>Te quedan <b>{num(metas.calorias_meta - tot.cal)} kcal</b></>
-            : <>Te pasaste <b>{num(tot.cal - metas.calorias_meta)} kcal</b></>}
-        </div>
-        <div className="macros">
-          <Macro label="Proteína" valor={tot.prot} meta={metas.proteinas_g} color="var(--accent)" />
-          <Macro label="Carbos" valor={tot.carb} meta={metas.carbohidratos_g} color="var(--accent2)" />
-          <Macro label="Grasas" valor={tot.gras} meta={metas.grasas_g} color="var(--accent3)" />
+        <Barra valor={tot.cal} meta={metas.calorias_meta} color={calColor} alto={10} />
+        <div className="resumen-pie">
+          <span>{pct}% de {num(metas.calorias_meta)} kcal</span>
+          {patron && todos.length > 0 && <span className="chip-patron" style={{ color: patron.color }}>{patron.label}</span>}
         </div>
       </section>
 
+      <section className="macros">
+        <div className="stat"><Macro label="Proteína" valor={tot.prot} meta={metas.proteinas_g} color="var(--prot)" /></div>
+        <div className="stat"><Macro label="Carbos" valor={tot.carb} meta={metas.carbohidratos_g} color="var(--carb)" /></div>
+        <div className="stat"><Macro label="Grasas" valor={tot.gras} meta={metas.grasas_g} color="var(--gras)" /></div>
+      </section>
+
       <section className="tarjeta agua">
-        <span className="agua-icono">💧</span>
+        <IconoTenido icono={Droplet} color="#4D9FD6" />
         <div className="agua-info">
-          <div><b>{(agua / 1000).toFixed(2).replace(/0$/, '')}</b> / {(metas.agua_ml / 1000).toFixed(1)} L</div>
-          <Barra valor={agua} meta={metas.agua_ml} color="var(--cyan)" alto={5} />
+          <span className="etiqueta">Agua</span>
+          <span className="cifra">{litros(agua)} <small>/ {litros(metas.agua_ml)} L</small></span>
+          <Barra valor={agua} meta={metas.agua_ml} color="var(--agua)" alto={5} />
         </div>
         <div className="agua-botones">
-          <button className="chip" onClick={() => cambiarAgua(-250)} disabled={agua <= 0}>−</button>
-          <button className="chip cyan" onClick={() => cambiarAgua(250)}>+250</button>
-          <button className="chip cyan" onClick={() => cambiarAgua(500)}>+500</button>
+          <button className="btn-icono grande" onClick={() => cambiarAgua(-250)} disabled={agua <= 0} aria-label="Restar 250 ml"><Minus size={18} /></button>
+          <button className="chip agua-chip" onClick={() => cambiarAgua(250)}>+250</button>
         </div>
       </section>
 
@@ -129,13 +138,13 @@ export default function Hoy() {
         return (
           <section className="tarjeta etapa" key={etapa.tipo}>
             <div className="etapa-cabecera">
-              <span className="etapa-emoji">{etapa.emoji}</span>
+              <IconoTenido icono={etapa.icono} color={etapa.color} />
               <div className="etapa-titulo">
                 <b>{etapa.label}</b>
                 <small>{comida ? `${num(t.cal)} kcal · P ${num(t.prot)} · C ${num(t.carb)} · G ${num(t.gras)}` : 'Sin registrar'}</small>
               </div>
-              {grupos.length > 0 && <button className="btn-icono" title="Cargar un grupo" onClick={() => setElegirGrupo(etapa)}>⭐</button>}
-              <button className="btn-agregar" onClick={() => setBuscador(etapa)} aria-label={`Agregar a ${etapa.label}`}>+</button>
+              {grupos.length > 0 && <button className="btn-icono" title="Cargar un grupo" aria-label="Cargar un grupo" onClick={() => setElegirGrupo(etapa)}><Star size={19} /></button>}
+              <button className="btn-agregar" onClick={() => setBuscador(etapa)} aria-label={`Agregar a ${etapa.label}`}><Plus size={20} /></button>
             </div>
             {comida && <ListaComida alimentos={comida.alimentos} onQuitar={quitar} onQuitarGrupo={quitarGrupo} />}
           </section>
@@ -144,24 +153,24 @@ export default function Hoy() {
 
       {ocultas.length > 0 && (
         <div className="mas-etapas">
-          <span>Sumar:</span>
-          {ocultas.map(e => <button key={e.tipo} className="chip" onClick={() => setExtras([...extras, e.tipo])}>{e.emoji} {e.label}</button>)}
+          <span className="etiqueta">Sumar</span>
+          {ocultas.map(e => <button key={e.tipo} className="chip" onClick={() => setExtras([...extras, e.tipo])}><e.icono size={15} color={e.color} /> {e.label}</button>)}
         </div>
       )}
 
       {buscador && <Buscador etapa={buscador} onCerrar={() => setBuscador(null)} onGuardar={(al) => agregar(buscador, al)} />}
 
       {elegirGrupo && (
-        <Modal titulo={`⭐ Grupo para ${elegirGrupo.label}`} onCerrar={() => setElegirGrupo(null)}>
+        <Modal titulo={`Grupo para ${elegirGrupo.label}`} onCerrar={() => setElegirGrupo(null)}>
           <div className="lista">
             {[...grupos].sort((a, b) => (b.etapa === elegirGrupo.tipo) - (a.etapa === elegirGrupo.tipo)).map(g => {
               const kcal = g.alimentos.reduce((s, a) => s + a.calorias * a.cantidad_g / 100, 0)
               return (
                 <button key={g.id} className="item-alimento"
                   onClick={() => agregar(elegirGrupo, g.alimentos.map(a => ({ alimento_id: a.alimento_id, cantidad_g: a.cantidad_g })), g.id).catch(e => toast(e.message, true))}>
-                  <span className="ia-icono">⭐</span>
+                  <IconoTenido icono={Star} color="#D4A848" size={18} className="ia-icono" />
                   <span className="ia-texto"><b>{g.nombre}</b><small>{g.alimentos.length} alimentos · {num(kcal)} kcal</small></span>
-                  <span className="ia-mas">+</span>
+                  <span className="ia-mas"><Plus size={20} /></span>
                 </button>
               )
             })}
@@ -170,7 +179,7 @@ export default function Hoy() {
       )}
 
       {sugerencia && (
-        <Modal titulo="⭐ ¿Lo guardamos como grupo?" onCerrar={() => setSugerencia(null)}
+        <Modal titulo="¿Lo guardamos como grupo?" onCerrar={() => setSugerencia(null)}
           pie={<div className="acciones">
             <button className="btn btn-secundario" onClick={() => setSugerencia(null)}>Ahora no</button>
             <button className="btn btn-primario" onClick={guardarSugerencia}>Guardar</button>
@@ -195,10 +204,10 @@ function ListaComida({ alimentos, onQuitar, onQuitarGrupo }) {
       {Object.entries(porGrupo).map(([id, g]) => (
         <div className="grupo-en-comida" key={id}>
           <div className="fila-alimento">
-            <div className="fa-info"><div className="fa-nombre">⭐ {g.nombre || 'Grupo'}</div>
+            <div className="fa-info"><div className="fa-nombre">{g.nombre || 'Grupo'}</div>
               <div className="fa-detalle">{g.items.map(i => i.nombre).join(' · ')}</div></div>
             <div className="fa-kcal">{num(totalesDe(g.items).cal)} kcal</div>
-            <button className="btn-icono" onClick={() => onQuitarGrupo(id)} aria-label="Quitar grupo">✕</button>
+            <button className="btn-icono" onClick={() => onQuitarGrupo(id)} aria-label="Quitar grupo"><X size={16} /></button>
           </div>
         </div>
       ))}
@@ -206,7 +215,7 @@ function ListaComida({ alimentos, onQuitar, onQuitarGrupo }) {
         <div className="fila-alimento" key={a.comida_alimento_id}>
           <div className="fa-info"><div className="fa-nombre">{a.nombre}</div><div className="fa-detalle">{num(a.cantidad_g)} g</div></div>
           <div className="fa-kcal">{num(a.calorias_real)} kcal</div>
-          <button className="btn-icono" onClick={() => onQuitar(a.comida_alimento_id)} aria-label={`Quitar ${a.nombre}`}>✕</button>
+          <button className="btn-icono" onClick={() => onQuitar(a.comida_alimento_id)} aria-label={`Quitar ${a.nombre}`}><X size={16} /></button>
         </div>
       ))}
     </div>

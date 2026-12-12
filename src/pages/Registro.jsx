@@ -64,6 +64,9 @@ export default function Registro({ soloDatos = false }) {
 
   return (
     <div className="auth">
+      <div className="auth-marca marmol" style={{ padding: '18px 20px' }}>
+        <h2>NutriChat</h2>
+      </div>
       <div className="pasos">
         {pasos.map((p, n) => <div key={p} className={'paso-punto' + (n <= i ? ' hecho' : '')} />)}
       </div>
@@ -116,7 +119,7 @@ export default function Registro({ soloDatos = false }) {
           <div className="opciones-grilla">
             {OBJETIVOS.map(o => (
               <button type="button" key={o.valor} className={'opcion grande' + (d.objetivo === o.valor ? ' activa' : '')} onClick={() => set('objetivo')(o.valor)}>
-                <span className="opcion-emoji">{o.emoji}</span><b>{o.label}</b>
+                <span className="opcion-icono"><o.icono size={20} strokeWidth={1.9} /></span><b>{o.label}</b>
               </button>
             ))}
           </div>
@@ -126,9 +129,9 @@ export default function Registro({ soloDatos = false }) {
           <h2>Tus metas diarias</h2>
           <div className="calculo">
             <div className="calculo-paso"><span>Metabolismo basal<small>Lo que gastás en reposo</small></span><b>{num(metas.tmb)} kcal</b></div>
-            <div className="calculo-flecha">↓ × {metas.factor} por tu actividad</div>
+            <div className="calculo-flecha">× {metas.factor} por tu actividad</div>
             <div className="calculo-paso"><span>Gasto diario<small>Con tu nivel de actividad</small></span><b>{num(metas.tdee)} kcal</b></div>
-            <div className="calculo-flecha">↓ {metas.objetivo.ajuste}</div>
+            <div className="calculo-flecha">{metas.objetivo.ajuste}</div>
             <div className="calculo-paso destacado"><span>Tu meta</span><b>{num(metas.calorias_meta)} kcal</b></div>
           </div>
           <div className="metas-chips">

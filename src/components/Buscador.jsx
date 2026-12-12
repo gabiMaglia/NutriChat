@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../lib/api'
 import { aporte } from '../lib/nutricion'
 import { num } from '../lib/fechas'
+import { ArrowLeft, Camera, Loader, Minus, Plus, Search, X } from 'lucide-react'
 import { Modal, toast } from './ui'
 import NuevoAlimento from './NuevoAlimento'
 
@@ -91,15 +92,18 @@ export default function Buscador({ etapa, onGuardar, onCerrar }) {
   )
 
   return (
-    <Modal titulo={`${etapa.emoji} ${etapa.label}`} onCerrar={onCerrar} pie={pie}>
+    <Modal titulo={etapa.label} onCerrar={onCerrar} pie={pie}>
       {elegido
         ? <Cantidad alimento={elegido} onListo={sumar} onVolver={() => setElegido(null)} />
         : <>
           <div className="buscador-barra">
-            <input className="buscador-input" autoFocus placeholder="Buscar alimento…" value={q} onChange={e => setQ(e.target.value)} />
+            <label className="buscador-campo">
+              <Search size={18} />
+              <input className="buscador-input" autoFocus placeholder="Buscar alimento…" value={q} onChange={e => setQ(e.target.value)} />
+            </label>
             {camara?.activo && (
-              <button className="btn-icono grande" title="Reconocer por foto" disabled={analizando} onClick={() => inputFoto.current?.click()}>
-                {analizando ? '⏳' : '📷'}
+              <button className="btn-icono grande" title="Reconocer por foto" aria-label="Reconocer por foto" disabled={analizando} onClick={() => inputFoto.current?.click()}>
+                {analizando ? <Loader size={20} className="girando" /> : <Camera size={20} />}
               </button>
             )}
             <input ref={inputFoto} type="file" accept="image/*" capture="environment" hidden onChange={sacarFoto} />
@@ -107,7 +111,7 @@ export default function Buscador({ etapa, onGuardar, onCerrar }) {
 
           {plato.length > 0 && (
             <div className="plato">
-              <div className="plato-titulo">En el plato</div>
+              <div className="etiqueta plato-titulo">En el plato</div>
               {plato.map((it, n) => (
                 <div className="fila-alimento" key={n}>
                   <div className="fa-info">
@@ -118,7 +122,7 @@ export default function Buscador({ etapa, onGuardar, onCerrar }) {
                     </div>
                   </div>
                   <div className="fa-kcal">{num(aporte(it.alimento, it.cantidad_g).cal)} kcal</div>
-                  <button className="btn-icono" onClick={() => setPlato(p => p.filter((_, k) => k !== n))} aria-label="Quitar">✕</button>
+                  <button className="btn-icono" onClick={() => setPlato(p => p.filter((_, k) => k !== n))} aria-label="Quitar"><X size={16} /></button>
                 </div>
               ))}
               {sinEncontrar.length > 0 && (
@@ -136,7 +140,7 @@ export default function Buscador({ etapa, onGuardar, onCerrar }) {
                   <b>{a.nombre}</b>
                   <small>{num(a.calorias)} kcal · P {num(a.proteinas_g, 1)} · C {num(a.carbohidratos_g, 1)} · G {num(a.grasas_g, 1)} <i>por 100 g</i></small>
                 </span>
-                <span className="ia-mas">+</span>
+                <span className="ia-mas"><Plus size={20} /></span>
               </button>
             ))}
           </div>
@@ -164,8 +168,11 @@ function Cantidad({ alimento, onListo, onVolver }) {
 
   return (
     <div className="cantidad">
-      <button className="link" onClick={onVolver}>← Volver</button>
-      <h3>{alimento.nombre}</h3>
+      <button className="link" onClick={onVolver}><ArrowLeft size={16} /> Volver</button>
+      <div className="cantidad-titulo marmol">
+        <span className="etiqueta">Cantidad</span>
+        <h2>{alimento.nombre}</h2>
+      </div>
       {porUnidad > 0 && (
         <div className="opciones-fila">
           <button className={'opcion' + (modo === 'unidad' ? ' activa' : '')} onClick={() => { setModo('unidad'); setValor(1) }}>
@@ -175,12 +182,12 @@ function Cantidad({ alimento, onListo, onVolver }) {
         </div>
       )}
       <div className="cantidad-input">
-        <button className="btn-icono grande" onClick={() => setValor(v => Math.max(0, +(v - (modo === 'unidad' ? 0.5 : 10)).toFixed(1)))}>−</button>
+        <button className="btn-icono grande" onClick={() => setValor(v => Math.max(0, +(v - (modo === 'unidad' ? 0.5 : 10)).toFixed(1)))} aria-label="Menos"><Minus size={18} /></button>
         <input type="number" inputMode="decimal" value={valor} onChange={e => setValor(Number(e.target.value))} />
         <span>{modo === 'unidad' ? (alimento.nombre_unidad || 'u') : 'g'}</span>
-        <button className="btn-icono grande" onClick={() => setValor(v => +(v + (modo === 'unidad' ? 0.5 : 10)).toFixed(1))}>+</button>
+        <button className="btn-icono grande" onClick={() => setValor(v => +(v + (modo === 'unidad' ? 0.5 : 10)).toFixed(1))} aria-label="Más"><Plus size={18} /></button>
       </div>
-      <div className="opciones-fila">
+      <div className="opciones-fila chips">
         {rapidos.map(r => <button key={r} className="chip" onClick={() => setValor(r)}>{r}{modo === 'g' ? ' g' : ''}</button>)}
       </div>
       <div className="aporte">

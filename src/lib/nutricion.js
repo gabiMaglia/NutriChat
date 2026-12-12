@@ -1,23 +1,24 @@
 // Constantes y cálculos de la pantalla de nutrición (vienen de nutricion.html de ACTIVA2).
+import { Coffee, Sun, CupSoda, Moon, Zap, Dumbbell, Cookie, Utensils } from 'lucide-react'
 
 export const ETAPAS = [
-  { tipo: 'desayuno',     label: 'Desayuno',     emoji: '🌅', hora: '08:00' },
-  { tipo: 'almuerzo',     label: 'Almuerzo',     emoji: '☀️', hora: '13:00' },
-  { tipo: 'merienda',     label: 'Merienda',     emoji: '🍵', hora: '17:00' },
-  { tipo: 'cena',         label: 'Cena',         emoji: '🌙', hora: '21:00' },
-  { tipo: 'pre_entreno',  label: 'Pre-entreno',  emoji: '⚡', hora: '10:00' },
-  { tipo: 'post_entreno', label: 'Post-entreno', emoji: '💪', hora: '12:00' },
-  { tipo: 'permitidos',   label: 'Permitidos',   emoji: '✅', hora: '15:00' },
+  { tipo: 'desayuno',     label: 'Desayuno',     emoji: '🌅', hora: '08:00', icono: Coffee, color: '#E8965A' },
+  { tipo: 'almuerzo',     label: 'Almuerzo',     emoji: '☀️', hora: '13:00', icono: Sun, color: '#D4A848' },
+  { tipo: 'merienda',     label: 'Merienda',     emoji: '🍵', hora: '17:00', icono: CupSoda, color: '#8B7CC4' },
+  { tipo: 'cena',         label: 'Cena',         emoji: '🌙', hora: '21:00', icono: Moon, color: '#4D9FD6' },
+  { tipo: 'pre_entreno',  label: 'Pre-entreno',  emoji: '⚡', hora: '10:00', icono: Zap, color: '#D45E72' },
+  { tipo: 'post_entreno', label: 'Post-entreno', emoji: '💪', hora: '12:00', icono: Dumbbell, color: '#4DAA9E' },
+  { tipo: 'permitidos',   label: 'Permitidos',   emoji: '✅', hora: '15:00', icono: Cookie, color: '#6E8BAA' },
 ]
-export const etapa = (tipo) => ETAPAS.find(e => e.tipo === tipo) ?? { tipo, label: tipo, emoji: '🍽️' }
+export const etapa = (tipo) => ETAPAS.find(e => e.tipo === tipo) ?? { tipo, label: tipo, emoji: '🍽️', icono: Utensils, color: '#6E8BAA' }
 
 // Mismos umbrales que NutricionController::clasificar del servidor.
 export const PATRONES = {
-  balanceado:    { label: 'Balanceado',     emoji: '⚖️', color: 'var(--accent)' },
-  low_carb:      { label: 'Low carb',       emoji: '🥑', color: '#f59e0b' },
-  keto:          { label: 'Cetogénico',     emoji: '🥓', color: '#a855f7' },
-  alto_carbo:    { label: 'Alto en carbos', emoji: '🍚', color: 'var(--accent2)' },
-  personalizado: { label: 'Personalizado',  emoji: '🍽️', color: 'var(--muted)' },
+  balanceado:    { label: 'Balanceado',     emoji: '⚖️', color: 'var(--positive)' },
+  low_carb:      { label: 'Low carb',       emoji: '🥑', color: '#D4A848' },
+  keto:          { label: 'Cetogénico',     emoji: '🥓', color: '#8B7CC4' },
+  alto_carbo:    { label: 'Alto en carbos', emoji: '🍚', color: 'var(--accent)' },
+  personalizado: { label: 'Personalizado',  emoji: '🍽️', color: 'var(--text-2)' },
 }
 export function clasificarPatron(prot, carb, gras) {
   const total = prot * 4 + carb * 4 + gras * 9

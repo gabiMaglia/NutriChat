@@ -3,7 +3,8 @@ import { useAuth } from '../context/Auth'
 import { api } from '../lib/api'
 import { ACTIVIDADES, OBJETIVOS, calcularMetas } from '../lib/metas'
 import { num } from '../lib/fechas'
-import { toast } from '../components/ui'
+import { Download, LogOut, RotateCcw } from 'lucide-react'
+import { IconoTenido, toast } from '../components/ui'
 import { useInstalar } from '../lib/instalar'
 
 const numOrNull = (v) => (v === '' || v === null || v === undefined ? null : Number(v))
@@ -60,27 +61,27 @@ export default function Perfil() {
       setPerfil(nuevo)
       setManual(false)
       api.historialPeso().then(setPesos).catch(() => {})
-      toast('Perfil guardado ✓')
+      toast('Perfil guardado')
     } catch (e) { toast(e.message, true) }
     setGuardando(false)
   }
 
   return (
     <div className="pagina">
-      <header className="cabecera perfil-cabecera">
+      <header className="cabecera marmol perfil-cabecera">
         <div className="avatar">{(d.nombre?.[0] || '?').toUpperCase()}</div>
         <div><h1>{perfil.nombre}</h1><div className="saludo">{perfil.email}</div></div>
       </header>
 
       {instalar && (
         <button className="tarjeta instalar" onClick={instalar}>
-          📲 <span><b>Instalá NutriChat</b><small>Tenela en tu pantalla de inicio, como una app.</small></span>
+          <IconoTenido icono={Download} color="#2F4763" /> <span><b>Instalá NutriChat</b><small>Tenela en tu pantalla de inicio, como una app.</small></span>
         </button>
       )}
 
       <section className="tarjeta">
-        <h3>Tus datos</h3>
-        <label className="campo"><span>Nombre</span><input value={d.nombre} onChange={set('nombre')} /></label>
+        <span className="etiqueta">Tus datos</span>
+        <label style={{ marginTop: 12 }} className="campo"><span>Nombre</span><input value={d.nombre} onChange={set('nombre')} /></label>
         <div className="fila">
           <label className="campo"><span>Sexo</span>
             <select value={d.sexo_biologico} onChange={set('sexo_biologico')}>
@@ -103,14 +104,14 @@ export default function Perfil() {
           </select></label>
         <label className="campo"><span>Objetivo</span>
           <select value={d.objetivo} onChange={set('objetivo')}>
-            {OBJETIVOS.map(o => <option key={o.valor} value={o.valor}>{o.emoji} {o.label}</option>)}
+            {OBJETIVOS.map(o => <option key={o.valor} value={o.valor}>{o.label}</option>)}
           </select></label>
       </section>
 
       <section className="tarjeta">
         <div className="titulo-con-accion">
-          <h3>Metas diarias</h3>
-          {manual && calc && <button className="link" onClick={() => setManual(false)}>↻ Volver a calcular</button>}
+          <span className="etiqueta">Metas diarias</span>
+          {manual && calc && <button className="link" onClick={() => setManual(false)}><RotateCcw size={14} /> Volver a calcular</button>}
         </div>
         {calc && !manual && <p className="ayuda">Basal {num(calc.tmb)} kcal × {calc.factor} de actividad = {num(calc.tdee)} kcal, con {calc.objetivo.ajuste}.</p>}
         {manual && <p className="ayuda">Las estás ajustando a mano.</p>}
@@ -129,14 +130,15 @@ export default function Perfil() {
 
       {pesos.length > 1 && (
         <section className="tarjeta">
-          <h3>Tu peso</h3>
+          <span className="etiqueta">Tu peso</span>
+          <div style={{ height: 12 }} />
           <div className="pesos">
             {pesos.slice(-8).map(p => <div key={p.fecha}><b>{num(p.peso_kg, 1)}</b><small>{p.fecha.slice(8)}/{p.fecha.slice(5, 7)}</small></div>)}
           </div>
         </section>
       )}
 
-      <button className="btn btn-secundario ancho" onClick={salir}>Cerrar sesión</button>
+      <button className="btn btn-secundario ancho" onClick={salir}><LogOut size={18} /> Cerrar sesión</button>
     </div>
   )
 }
