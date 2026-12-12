@@ -82,7 +82,7 @@ Hostinger baja el repo de GitHub y se actualiza solo con cada cambio. La app ya 
 1. **Subdominio**: en hPanel → Dominios → Subdominios, crear `nutrichat`. Activar su SSL (hPanel → Seguridad → SSL): la app instalable necesita HTTPS.
 2. **Vaciar la carpeta** del subdominio (por ejemplo `public_html/nutrichat`) en el Administrador de archivos: Hostinger pide que esté vacía para conectar el repo.
 3. **Conectar GitHub**: en hPanel → Avanzado → **Git**:
-   - Repositorio: el sitio se publica desde la copia privada de Jehiel, `jehiel1311/nutrichat-app` (rama `main`), que Hostinger muestra en la lista al conectar su cuenta de GitHub. Los cambios se suben a ese repo y también a este.
+   - Repositorio: el sitio se publica desde la copia privada de Jehiel, `jehiel1311/nutrichat` (privado, rama `main`), que Hostinger muestra en la lista al conectar su cuenta de GitHub. Los cambios se suben a ese repo y también a este.
    - Directorio: vacío, así va directo al `public_html` del subdominio.
    - Crear, y después **Implementación automática** → copiar la URL del webhook y pegarla en GitHub (repo → Settings → Webhooks → Add webhook). Desde ahí cada cambio se publica solo. Sin webhook, se actualiza con el botón **Implementar** de hPanel.
 4. **Base de datos**: en hPanel → Bases de datos → MySQL, crear una base y un usuario. No hay que importar nada.
