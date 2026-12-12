@@ -562,3 +562,24 @@ body {
 .dia-alimento { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; padding: 3px 0 3px 21px; color: var(--text-2); }
 .dia-alimento > :last-child { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--text-3); }
 .dia-alimento small { color: var(--text-3); }
+
+/* ── Más de ACTIVA2: recomendación, comidas, medidas, plato ──────────── */
+.recomendacion { display: flex; gap: 12px; align-items: flex-start; border-left: 3px solid var(--accent); }
+.recomendacion.alerta { border-left-color: var(--negative); }
+.recomendacion.bien { border-left-color: var(--positive); }
+.recomendacion .rec-icono { font-size: 22px; line-height: 1.2; }
+.recomendacion p { margin: 0; font-size: 14.5px; line-height: 1.45; }
+.recomendacion small { display: block; color: var(--text-3); font-size: 12.5px; margin-top: 3px; line-height: 1.4; }
+.fila-opcion { flex-direction: row !important; align-items: center !important; gap: 12px !important; }
+.fila-opcion b { flex: 1; }
+.check { width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--hair2); display: grid; place-items: center; color: var(--on-primary); }
+.check.on { background: var(--primary); border-color: var(--primary); }
+.sug-lista { font-size: 13.5px; font-weight: 600; color: var(--text-2); background: var(--surface-sunken); border-radius: 10px; padding: 8px 12px; margin: 0 0 10px; }
+.medidas { display: flex; flex-direction: column; gap: 6px; }
+.medidas .chip small { font-weight: 500; color: var(--text-3); }
+.plato-referencia { display: flex; align-items: center; gap: 14px; }
+.plato-referencia p { margin: 0; font-size: 13px; color: var(--text-2); line-height: 1.55; }
+.plato-referencia small { color: var(--text-3); }
+.plato-seis path { fill: var(--surface-sunken); stroke: var(--surface); stroke-width: 2; cursor: pointer; transition: fill .15s; }
+.plato-seis path.on { fill: var(--primary); }
+.chip-coccion { display: inline-block; margin-left: 6px; font-size: 11px; padding: 0 7px; border-radius: 99px; background: var(--surface-sunken); color: var(--text-2); }

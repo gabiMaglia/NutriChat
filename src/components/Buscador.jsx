@@ -177,7 +177,7 @@ export default function Buscador({ etapa, onGuardar, onCerrar, textoBoton }) {
                 <span className="ia-icono">{a.categoria_icono || '🍽️'}</span>
                 <span className="ia-texto">
                   <b>{a.nombre}</b>
-                  <small>{num(a.calorias)} kcal · P {num(a.proteinas_g, 1)} · C {num(a.carbohidratos_g, 1)} · G {num(a.grasas_g, 1)} <i>por 100 g</i></small>
+                  <small>{num(a.calorias)} kcal · P {num(a.proteinas_g, 1)} · C {num(a.carbohidratos_g, 1)} · G {num(a.grasas_g, 1)} <i>por 100 g</i>{a.coccion && <span className="chip-coccion">{COCCION[a.coccion] || a.coccion}</span>}</small>
                 </span>
                 <span className="ia-mas"><Plus size={20} /></span>
               </button>
@@ -190,6 +190,25 @@ export default function Buscador({ etapa, onGuardar, onCerrar, textoBoton }) {
           )}
         </>}
     </Modal>
+  )
+}
+
+// Medidas de referencia de ACTIVA2 (grupo-editor.html), en gramos.
+const MEDIDAS = [['🥄 Cdita', 5], ['🥄 Cda', 15], ['🥛 ½ taza', 100], ['🥛 Taza', 200]]
+const MANO = [['✊ Puño', 150], ['✋ Palma', 110], ['🤲 Puñado', 30], ['👍 Pulgar', 15]]
+const COCCION = { crudo: '🥗 Crudo', hervido: '💧 Hervido', plancha: '🔥 Plancha', horno: '🔥 Horno', frito: '🍳 Frito', vapor: '♨️ Vapor', salteado: '🍳 Salteado' }
+
+// Plato dividido en 6 porciones (cada una ≈ 50 g): se toca para fijar la cantidad.
+function PlatoSeis({ porciones, onElegir }) {
+  const cx = 50, cy = 50, r = 46
+  return (
+    <svg viewBox="0 0 100 100" width="84" height="84" className="plato-seis" role="group" aria-label="Plato en 6 porciones">
+      {Array.from({ length: 6 }, (_, i) => {
+        const a0 = (-90 + i * 60) * Math.PI / 180, a1 = (-90 + (i + 1) * 60) * Math.PI / 180
+        const d = `M${cx} ${cy} L${(cx + r * Math.cos(a0)).toFixed(2)} ${(cy + r * Math.sin(a0)).toFixed(2)} A${r} ${r} 0 0 1 ${(cx + r * Math.cos(a1)).toFixed(2)} ${(cy + r * Math.sin(a1)).toFixed(2)} Z`
+        return <path key={i} d={d} className={i < porciones ? 'on' : ''} onClick={() => onElegir(i + 1)}><title>{(i + 1) * 50} g</title></path>
+      })}
+    </svg>
   )
 }
 
@@ -228,8 +247,20 @@ function Cantidad({ alimento, onListo, onVolver }) {
         <button className="btn-icono grande" onClick={() => setValor(v => +(v + (modo === 'unidad' ? 0.5 : 10)).toFixed(1))} aria-label="Más"><Plus size={18} /></button>
       </div>
       <div className="opciones-fila chips">
-        {rapidos.map(r => <button key={r} className="chip" onClick={() => setValor(r)}>{r}{modo === 'g' ? ' g' : ''}</button>)}
+        {rapidos.map(r => <button key={r} className={'chip' + (valor === r ? ' activo' : '')} onClick={() => setValor(r)}>{r}{modo === 'g' ? ' g' : ''}</button>)}
       </div>
+      {modo === 'g' && <>
+        <div className="medidas">
+          <span className="etiqueta">Medidas caseras</span>
+          <div className="opciones-fila chips">{MEDIDAS.map(([l, g]) => <button key={l} className={'chip' + (valor === g ? ' activo' : '')} onClick={() => setValor(g)}>{l} <small>{g} g</small></button>)}</div>
+          <span className="etiqueta">Con la mano</span>
+          <div className="opciones-fila chips">{MANO.map(([l, g]) => <button key={l} className={'chip' + (valor === g ? ' activo' : '')} onClick={() => setValor(g)}>{l} <small>{g} g</small></button>)}</div>
+        </div>
+        <div className="plato-referencia">
+          <PlatoSeis porciones={Math.min(6, Math.round(valor / 50))} onElegir={(n) => setValor(n * 50)} />
+          <p>Plato dividido en 6<br />cada porción ≈ 50 g<br /><small>tocá para fijar la cantidad</small></p>
+        </div>
+      </>}
       <div className="aporte">
         <div><b>{num(a.cal)}</b><small>kcal</small></div>
         <div><b>{num(a.prot, 1)}</b><small>prot</small></div>

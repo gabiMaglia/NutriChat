@@ -3,12 +3,37 @@ import { useAuth } from '../context/Auth'
 import { api } from '../lib/api'
 import { ETAPAS, PATRONES, clasificarPatron, etapa as etapaDe, metasDe, momentoDelDia, totalesDe } from '../lib/nutricion'
 import { fechaLarga, hoyStr, num, sumarDias } from '../lib/fechas'
-import { ChevronLeft, ChevronRight, Droplet, Mail, Minus, Plus, Star, X } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Droplet, Mail, Minus, Plus, Settings2, Star, X } from 'lucide-react'
 import { Barra, IconoTenido, Macro, Modal, toast } from '../components/ui'
 import Buscador from '../components/Buscador'
 
 const PRINCIPALES = ['desayuno', 'almuerzo', 'merienda', 'cena']
-const CLAVE_EXTRAS = 'nutrichat_etapas_extra'
+const CLAVE_ACTIVAS = 'nutrichat_etapas_activas'
+const CLAVE_EXTRAS = 'nutrichat_etapas_extra'   // versión anterior: solo las extra
+
+// Qué comidas se muestran (etapasActivas de ACTIVA2). Por defecto las 4
+// principales más las extra que se hayan sumado antes.
+function activasGuardadas() {
+  try {
+    const a = JSON.parse(localStorage.getItem(CLAVE_ACTIVAS) || 'null')
+    if (Array.isArray(a)) return a
+    return [...PRINCIPALES, ...JSON.parse(localStorage.getItem(CLAVE_EXTRAS) || '[]')]
+  } catch { return PRINCIPALES }
+}
+
+// "No me lo sugieras más": se recuerda por comida y combinación, como en ACTIVA2.
+const claveNoGrupo = (tipo, ids) => 'nutrichat_nogrupo_' + tipo + '_' + [...ids].sort((a, b) => a - b).join('-')
+const yaDijoQueNo = (tipo, ids) => { try { return !!localStorage.getItem(claveNoGrupo(tipo, ids)) } catch { return false } }
+
+// Recomendación del día (recomendacionHTML de ACTIVA2): según lo que falta de la meta.
+function recomendacion(tot, metas) {
+  const faltaProt = Math.round((metas.proteinas_g || 0) - tot.prot)
+  const faltaCal = Math.round((metas.calorias_meta || 0) - tot.cal)
+  if (faltaProt >= 15) return { icono: '🥩', texto: <>Te faltan <b>{num(faltaProt)} g de proteína</b> para tu meta.</>, extra: 'Opciones rápidas: pechuga de pollo, huevos, atún, yogur griego o legumbres.' }
+  if (faltaCal >= 250) return { icono: '🍽️', texto: <>Te faltan <b>{num(faltaCal)} kcal</b> para tu meta de hoy.</>, extra: 'Sumá una colación balanceada con proteína y carbohidratos.' }
+  if (faltaCal <= -150) return { icono: '⚠️', texto: <>Te pasaste <b>{num(-faltaCal)} kcal</b> de tu meta.</>, extra: 'Si podés, compensá con una cena más liviana o algo de actividad.', tono: 'alerta' }
+  return { icono: '✅', texto: '¡Vas muy bien! Estás cerca de tu meta del día.', tono: 'bien' }
+}
 
 export default function Hoy() {
   const { perfil, setPerfil } = useAuth()
@@ -19,7 +44,8 @@ export default function Hoy() {
   const [buscador, setBuscador] = useState(null)       // etapa abierta en el buscador
   const [elegirGrupo, setElegirGrupo] = useState(null) // etapa a la que se le carga un grupo
   const [sugerencia, setSugerencia] = useState(null)   // { etapa, alimentos, nombre }
-  const [extras, setExtras] = useState(() => JSON.parse(localStorage.getItem(CLAVE_EXTRAS) || '[]'))
+  const [activas, setActivas] = useState(activasGuardadas)
+  const [eligiendoComidas, setEligiendoComidas] = useState(false)
 
   const cargar = useCallback(async () => {
     try { setDia(await api.dia(fecha)) } catch (e) { toast(e.message, true); setDia(null) }
@@ -27,7 +53,7 @@ export default function Hoy() {
 
   useEffect(() => { setDia(undefined); cargar() }, [cargar])
   useEffect(() => { api.grupos().then(setGrupos).catch(() => {}) }, [])
-  useEffect(() => { localStorage.setItem(CLAVE_EXTRAS, JSON.stringify(extras)) }, [extras])
+  useEffect(() => { localStorage.setItem(CLAVE_ACTIVAS, JSON.stringify(activas)) }, [activas])
 
   const comidas = useMemo(() => dia?.comidas || [], [dia])
   const todos = useMemo(() => comidas.flatMap(c => c.alimentos), [comidas])
@@ -35,8 +61,8 @@ export default function Hoy() {
   const agua = Number(dia?.agua_ml || 0)
   const patron = PATRONES[clasificarPatron(tot.prot, tot.carb, tot.gras)]
 
-  // Se ven las 4 comidas principales, las extra que la persona sumó y cualquiera que ya tenga algo.
-  const visibles = ETAPAS.filter(e => PRINCIPALES.includes(e.tipo) || extras.includes(e.tipo) || comidas.some(c => c.tipo === e.tipo))
+  // Se ven las comidas que la persona eligió y cualquiera que ya tenga algo cargado.
+  const visibles = ETAPAS.filter(e => activas.includes(e.tipo) || comidas.some(c => c.tipo === e.tipo))
   const ocultas = ETAPAS.filter(e => !visibles.includes(e))
 
   const cambiarAgua = async (delta) => {
@@ -46,16 +72,18 @@ export default function Hoy() {
     catch (e) { toast(e.message, true); cargar() }
   }
 
-  const agregar = async (etapa, alimentos, comboId) => {
+  const agregar = async (etapa, alimentos, comboId, plato) => {
     await api.agregarComida(fecha, { tipo: etapa.tipo, hora: etapa.hora, alimentos, combo_id: comboId })
     setBuscador(null)
     setElegirGrupo(null)
     await cargar()
     toast(`Agregado a ${etapa.label}`)
     // ¿Esta comida ya se repitió lo suficiente como para guardarla como grupo?
-    if (!comboId && alimentos.length > 1) {
-      const r = await api.sugerirGrupo(etapa.tipo, alimentos.map(a => a.alimento_id)).catch(() => null)
-      if (r?.sugerir) setSugerencia({ etapa, alimentos, nombre: r.nombre_sugerido, veces: r.veces })
+    // Se pregunta una sola vez por combinación: si dice que no, no vuelve a molestar.
+    const ids = alimentos.map(a => a.alimento_id)
+    if (!comboId && alimentos.length > 1 && !yaDijoQueNo(etapa.tipo, ids)) {
+      const r = await api.sugerirGrupo(etapa.tipo, ids).catch(() => null)
+      if (r?.sugerir) setSugerencia({ etapa, alimentos, nombres: (plato || []).map(p => p.alimento.nombre), nombre: r.nombre_sugerido, veces: r.veces })
     }
   }
 
@@ -64,6 +92,12 @@ export default function Hoy() {
   }
   const quitarGrupo = async (comboId) => {
     try { await api.quitarGrupo(dia.id, comboId); cargar() } catch (e) { toast(e.message, true) }
+  }
+
+  const noSugerirMas = () => {
+    try { localStorage.setItem(claveNoGrupo(sugerencia.etapa.tipo, sugerencia.alimentos.map(a => a.alimento_id)), '1') } catch { /* sin almacenamiento */ }
+    setSugerencia(null)
+    toast('Listo, no te la vuelvo a sugerir')
   }
 
   const guardarSugerencia = async () => {
@@ -133,6 +167,16 @@ export default function Hoy() {
         <div className="stat tenida" style={{ '--tinte': 'var(--gras)' }}><Macro label="Grasas" valor={tot.gras} meta={metas.grasas_g} color="var(--gras)" /></div>
       </section>
 
+      {esHoy && tot.cal > 0 && metas.calorias_meta > 0 && (() => {
+        const r = recomendacion(tot, metas)
+        return (
+          <section className={'tarjeta recomendacion ' + (r.tono || '')}>
+            <span className="rec-icono" aria-hidden="true">{r.icono}</span>
+            <div><p>{r.texto}</p>{r.extra && <small>{r.extra}</small>}</div>
+          </section>
+        )
+      })()}
+
       <section className="tarjeta agua">
         <IconoTenido icono={Droplet} color="#4D9FD6" />
         <div className="agua-info">
@@ -168,14 +212,32 @@ export default function Hoy() {
         )
       })}
 
-      {ocultas.length > 0 && (
-        <div className="mas-etapas">
-          <span className="etiqueta">Sumar</span>
-          {ocultas.map(e => <button key={e.tipo} className="chip" onClick={() => setExtras([...extras, e.tipo])}><e.icono size={15} color={e.color} /> {e.label}</button>)}
-        </div>
+      <div className="mas-etapas">
+        {ocultas.length > 0 && <span className="etiqueta">Sumar</span>}
+        {ocultas.map(e => <button key={e.tipo} className="chip" onClick={() => setActivas([...activas, e.tipo])}><e.icono size={15} color={e.color} /> {e.label}</button>)}
+        <button className="chip" onClick={() => setEligiendoComidas(true)}><Settings2 size={15} /> Elegir comidas</button>
+      </div>
+
+      {eligiendoComidas && (
+        <Modal titulo="Qué comidas ves" onCerrar={() => setEligiendoComidas(false)}>
+          <p className="ayuda">Elegí las comidas que hacés. Las que ya tienen algo cargado se ven igual.</p>
+          <div className="opciones-lista">
+            {ETAPAS.map(e => {
+              const on = activas.includes(e.tipo)
+              return (
+                <button key={e.tipo} className={'opcion grande fila-opcion' + (on ? ' activa' : '')}
+                  onClick={() => setActivas(on ? activas.filter(t => t !== e.tipo) : [...activas, e.tipo])}>
+                  <e.icono size={18} color={e.color} />
+                  <b>{e.label}</b>
+                  <span className={'check' + (on ? ' on' : '')}>{on && <Check size={14} />}</span>
+                </button>
+              )
+            })}
+          </div>
+        </Modal>
       )}
 
-      {buscador && <Buscador etapa={buscador} onCerrar={() => setBuscador(null)} onGuardar={(al) => agregar(buscador, al)} />}
+      {buscador && <Buscador etapa={buscador} onCerrar={() => setBuscador(null)} onGuardar={(al, plato) => agregar(buscador, al, null, plato)} />}
 
       {elegirGrupo && (
         <Modal titulo={`Grupo para ${elegirGrupo.label}`} onCerrar={() => setElegirGrupo(null)}>
@@ -198,10 +260,11 @@ export default function Hoy() {
       {sugerencia && (
         <Modal titulo="¿Lo guardamos como grupo?" onCerrar={() => setSugerencia(null)}
           pie={<div className="acciones">
-            <button className="btn btn-secundario" onClick={() => setSugerencia(null)}>Ahora no</button>
+            <button className="btn btn-secundario" onClick={noSugerirMas}>No, gracias</button>
             <button className="btn btn-primario" onClick={guardarSugerencia}>Guardar</button>
           </div>}>
-          <p className="ayuda">Ya cargaste esta misma comida {sugerencia.veces} veces. Guardala y la próxima la sumás de un toque.</p>
+          <p className="ayuda">Este {sugerencia.etapa.label.toLowerCase()} ya lo cargaste {sugerencia.veces} veces igual. Guardalo y la próxima lo sumás de un toque.</p>
+          {sugerencia.nombres?.length > 0 && <p className="sug-lista">{sugerencia.nombres.join(' + ')}</p>}
           <label className="campo"><span>Nombre</span>
             <input value={sugerencia.nombre} onChange={e => setSugerencia({ ...sugerencia, nombre: e.target.value })} /></label>
         </Modal>
