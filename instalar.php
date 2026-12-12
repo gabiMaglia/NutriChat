@@ -96,7 +96,10 @@ if (!$ya && $_SERVER['REQUEST_METHOD'] === 'POST') {
                 . "define('DB_PASS', {$exp($pass)});\n"
                 . "define('JWT_SECRET', {$exp(bin2hex(random_bytes(32)))});\n"
                 . "// Opcional, reconocimiento de comidas por foto (Google AI Studio):\n"
-                . "// define('VISION_API_KEY', 'LA_CLAVE');\n";
+                . "// define('VISION_API_KEY', 'LA_CLAVE');\n"
+                . "// Opcional, mail para 'Olvidé mi clave' (una casilla de Hostinger):\n"
+                . "// define('SMTP_USER', 'nutrichat@tudominio.com');\n"
+                . "// define('SMTP_PASS', 'LA_CLAVE_DE_LA_CASILLA');\n";
             if (@file_put_contents($destino, $config, LOCK_EX) === false) {
                 $errores[] = 'No se pudo guardar la configuración.';
             } else {

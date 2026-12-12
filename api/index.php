@@ -6,7 +6,7 @@
 //   { success: true,  message, data }
 //   { success: false, message, errors? }
 //
-// Públicas:   POST /auth/login · POST /auth/register
+// Públicas:   POST /auth/login · POST /auth/olvide · POST /auth/restablecer
 // Con sesión: /perfil · /admin (solo admins) · /alimentos · /categorias · /registro · /combos · /nutricion
 // ============================================================
 
@@ -33,6 +33,7 @@ require_once __DIR__ . '/helpers/response.php';
 require_once __DIR__ . '/helpers/jwt.php';
 require_once __DIR__ . '/helpers/metas.php';
 require_once __DIR__ . '/helpers/migraciones.php';
+require_once __DIR__ . '/helpers/mail.php';
 require_once __DIR__ . '/middleware/auth.php';
 require_once __DIR__ . '/controllers/AuthController.php';
 require_once __DIR__ . '/controllers/PerfilController.php';
@@ -74,6 +75,8 @@ if ($resource === 'auth') {
     $ctrl = new AuthController();
     if ($method === 'POST' && $s1 === 'login')        $ctrl->login();
     elseif ($method === 'POST' && $s1 === 'register') $ctrl->register();
+    elseif ($method === 'POST' && $s1 === 'olvide')      $ctrl->olvide();
+    elseif ($method === 'POST' && $s1 === 'restablecer') $ctrl->restablecer();
     else $noEncontrada();
 }
 

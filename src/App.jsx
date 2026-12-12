@@ -10,6 +10,7 @@ import GrupoEditor from './pages/GrupoEditor'
 import Perfil from './pages/Perfil'
 import CambiarClave from './pages/CambiarClave'
 import Admin from './pages/Admin'
+import Restablecer from './pages/Restablecer'
 
 function Cargando() {
   return <div className="pantalla-centro"><div className="spinner" /></div>
@@ -23,6 +24,7 @@ export default function App() {
     return (
       <Routes>
         <Route path="/entrar" element={<Login />} />
+        <Route path="/restablecer" element={<Restablecer />} />
         <Route path="*" element={<Navigate to="/entrar" replace />} />
       </Routes>
     )

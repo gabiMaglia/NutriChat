@@ -55,6 +55,21 @@ CREATE TABLE IF NOT EXISTS `intentos_login` (
   KEY `idx_ip_fecha`    (`ip`,`created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
+-- "Olvidé mi contraseña": el hash del enlace que se manda por mail
+CREATE TABLE IF NOT EXISTS `password_resets` (
+  `id`          int(10) UNSIGNED NOT NULL AUTO_INCREMENT,
+  `usuario_id`  int(10) UNSIGNED NOT NULL,
+  `token_hash`  char(64) NOT NULL,
+  `expira_en`   datetime NOT NULL,
+  `usado_en`    datetime DEFAULT NULL,
+  `ip`          varchar(45) DEFAULT NULL,
+  `created_at`  timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `token_hash` (`token_hash`),
+  KEY `usuario_creado` (`usuario_id`,`created_at`),
+  CONSTRAINT `password_resets_usuario` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
 -- ── Datos de la persona ─────────────────────────────────────
 
 CREATE TABLE IF NOT EXISTS `perfiles_fisicos` (

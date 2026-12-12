@@ -32,6 +32,7 @@ _(Para contestar, agregá tu mensaje debajo de este y hacé commit.)_
 - **Hoy**: calorías y macros consumidos contra la meta, patrón del día (balanceado, low carb, keto…), una recomendación según lo que falta ("te faltan 30 g de proteína", "te pasaste 200 kcal"), agua, y las comidas del día. Cada persona elige qué comidas ve (desayuno, almuerzo, merienda, cena, pre/post-entreno, permitidos).
 - **Buscador de alimentos**: 602 alimentos argentinos (el catálogo de ACTIVA2) con macros y micronutrientes, para buscar o recorrer por categoría. Cada uno tiene su ficha completa con vitaminas y minerales. Muestra lo que más cargás en esa comida, con la cantidad que usás siempre. Cantidades en gramos, en unidades (1 huevo, 1 rodaja…), con medidas caseras (cucharada, taza), con la mano (puño, palma) o tocando el plato dividido en 6. Se arma un plato con varios alimentos y se guarda junto. Si un alimento no está, lo cargás vos (queda privado hasta que el admin lo aprueba).
 - **Grupos**: comidas de siempre que se cargan de un toque. Se arman y editan a mano (nombre, comida, alimentos y cantidades), o la app ofrece guardarlas cuando repetís la misma comida 3 veces (si decís que no, no vuelve a preguntar por esa combinación).
+- **Olvidé mi clave**: desde la pantalla de entrada se pide un enlace por mail para elegir una clave nueva. Vence en una hora, sirve una sola vez y hay un tope de pedidos por hora.
 - **Historial** de los últimos 30 días: cada día con su total y lo que se comió en cada comida.
 - **Resumen** de 7 días o del mes: promedio, días en meta, gráfico, distribución de macros, conclusión con recomendaciones y calidad (ultraprocesados, grasas saturadas, azúcar, fibra, sodio).
 - **Perfil**: datos, objetivo, metas automáticas o a mano, historial de peso, cambiar la clave, instalar la app.
@@ -96,6 +97,16 @@ Hostinger baja el repo de GitHub y se actualiza solo con cada cambio. La app ya 
 
 **Foto del plato**: en el Administrador de archivos, en la carpeta que tiene `public_html` del subdominio, abrir `nutrichat-config.php`, buscar la línea `// define('VISION_API_KEY', 'LA_CLAVE');`, sacarle las `//` del principio y poner la clave de Google AI Studio (puede ser la misma de ACTIVA2, que está en su `api/config/secrets.php`). Guardar: el botón de la cámara aparece solo.
 
+**Mail para "Olvidé mi clave"**: en hPanel → Correos, crear una casilla (por ejemplo `nutrichat@tudominio.com`). Después, en `nutrichat-config.php`, agregar:
+
+```php
+define('SMTP_USER', 'nutrichat@tudominio.com');
+define('SMTP_PASS', 'LA_CLAVE_DE_LA_CASILLA');
+// Opcionales: SMTP_HOST (smtp.hostinger.com), SMTP_PORT (465), SMTP_FROM
+```
+
+Sin esto se usa el envío común del servidor, que anda pero suele caer en spam.
+
 **La base se actualiza sola**: los cambios de base van como archivos numerados en `db/migraciones/` y se aplican en el primer pedido después de publicar (ver `db/migraciones/LEEME.md`). Nunca se reimporta la base.
 
 **Si aparece de nuevo el asistente**: se perdió `nutrichat-config.php` pero los datos siguen en la base. Completar solo los datos de la base y tocar *Instalar o reconectar*. Para reinstalar de cero: borrar ese archivo y usar una base vacía.
@@ -105,11 +116,12 @@ Hostinger baja el repo de GitHub y se actualiza solo con cada cambio. La app ya 
 
 ## API
 
-Respuestas: `{ success, message, data }`. Todo menos `/auth/login` lleva `Authorization: Bearer <token>`.
+Respuestas: `{ success, message, data }`. Todo menos `/auth/*` lleva `Authorization: Bearer <token>`.
 
 | Método y ruta | Qué hace |
 |---|---|
 | `POST /auth/login` | entra (con freno a intentos fallidos) |
+| `POST /auth/olvide` · `POST /auth/restablecer` | pedir el enlace por mail · poner la clave nueva con el enlace |
 | `GET/PUT /perfil` · `GET /perfil/peso` | datos, objetivo y metas · historial de peso |
 | `PUT /perfil/clave` · `PUT /perfil/bienvenida` | cambiar la clave · marcar leída la bienvenida |
 | `GET/POST /admin/usuarios` · `PUT /admin/usuarios/{id}` | (admins) lista y alta de cuentas · admin, activa, clave nueva |
@@ -149,4 +161,4 @@ Respuestas: `{ success, message, data }`. Todo menos `/auth/login` lleva `Author
   - Que se arme con lo que realmente comió ese día o con lo que le falta para la meta (por ejemplo, proteína si le faltan gramos).
   - Pulir la animación: cómo cae y se acomoda la comida, y cómo se ve en pantallas chicas.
 - **El "Chat" de NutriChat**: un asistente que conteste con tus datos ("¿qué ceno para llegar a la proteína?"). Iría por la API en PHP, como la foto.
-- Olvidé mi contraseña (necesita configurar mail) y entrar con Google.
+- Entrar con Google (necesita crear credenciales en Google Cloud).

@@ -54,6 +54,8 @@ const qs   = (o)    => new URLSearchParams(Object.entries(o).filter(([, v]) => v
 export const api = {
   salud:    ()                => get('/').then(r => r.data),
   login:    (email, password) => post('/auth/login', { email, password }).then(r => r.data),
+  olvide:      (email)           => post('/auth/olvide', { email }),
+  restablecer: (token, password) => post('/auth/restablecer', { token, password }),
 
   perfil:        ()      => get('/perfil').then(r => r.data),
   guardarPerfil: (datos) => put('/perfil', datos).then(r => r.data),

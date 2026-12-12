@@ -629,3 +629,8 @@ body {
 .banner-foto:is(:hover, :focus-visible, .lleno) .banner-pie { opacity: 1; transform: none; }
 .banner-foto.pronto:is(:hover, :focus-visible, .lleno) > .banner-texto { opacity: 0; }
 @media (prefers-reduced-motion: reduce) { .plato-comida i, .banner-texto, .banner-pie { transition: opacity .2s; } }
+
+/* ── Olvidé mi contraseña ─────────────────────────────────────────────── */
+.auth-olvide { align-self: center; margin-top: 2px; }
+.auth-enviado { display: flex; align-items: center; gap: 10px; color: var(--positive); font-size: 17px; }
+.auth-form .btn { text-align: center; justify-content: center; text-decoration: none; }
