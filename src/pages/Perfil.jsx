@@ -10,27 +10,38 @@ import { useInstalar } from '../lib/instalar'
 import CambiarClave from './CambiarClave'
 
 const numOrNull = (v) => (v === '' || v === null || v === undefined ? null : Number(v))
+const CAMPOS_META = ['calorias_meta', 'proteinas_g', 'carbohidratos_g', 'grasas_g', 'agua_ml']
+// ¿Las metas guardadas son distintas de las calculadas? Entonces son a mano y se respetan.
+const sonAMano = (guardadas, calc) => !!calc && CAMPOS_META.some(k =>
+  guardadas?.[k] != null && guardadas[k] !== '' && Math.abs(Number(guardadas[k]) - Number(calc[k])) > 1)
 
-export default function Perfil() {
-  const { perfil, setPerfil, salir, esAdmin } = useAuth()
+// Los datos del formulario a partir del perfil guardado.
+function d0(perfil) {
   const pf = perfil.perfil_fisico || {}
   const ob = perfil.objetivo_activo || {}
-  const instalar = useInstalar()
-
-  const [d, setD] = useState({
+  const n = (v) => (v != null ? Number(v) : '')
+  return {
     nombre: perfil.nombre,
     sexo_biologico: pf.sexo_biologico || 'masculino',
     fecha_nacimiento: pf.fecha_nacimiento || '',
-    altura_cm: pf.altura_cm != null ? Number(pf.altura_cm) : '', peso_kg: pf.peso_kg != null ? Number(pf.peso_kg) : '',
-    peso_objetivo_kg: pf.peso_objetivo_kg != null ? Number(pf.peso_objetivo_kg) : '', grasa_corporal_pct: pf.grasa_corporal_pct != null ? Number(pf.grasa_corporal_pct) : '',
+    altura_cm: n(pf.altura_cm), peso_kg: n(pf.peso_kg),
+    peso_objetivo_kg: n(pf.peso_objetivo_kg), grasa_corporal_pct: n(pf.grasa_corporal_pct),
     nivel_actividad: pf.nivel_actividad || 'sedentario',
     objetivo: ob.tipo || 'mantenimiento',
-  })
+  }
+}
+
+export default function Perfil() {
+  const { perfil, setPerfil, salir, esAdmin } = useAuth()
+  const ob = perfil.objetivo_activo || {}
+  const instalar = useInstalar()
+
+  const [d, setD] = useState(() => d0(perfil))
   const [metas, setMetas] = useState({
     calorias_meta: ob.calorias_meta ?? '', proteinas_g: ob.proteinas_g ?? '',
     carbohidratos_g: ob.carbohidratos_g ?? '', grasas_g: ob.grasas_g ?? '', agua_ml: ob.agua_ml ?? '',
   })
-  const [manual, setManual] = useState(false)
+  const [manual, setManual] = useState(() => sonAMano(ob, calcularMetas(d0(perfil), ob.tipo || 'mantenimiento')))
   const [guardando, setGuardando] = useState(false)
   const [pesos, setPesos] = useState([])
   const set = (k) => (e) => setD({ ...d, [k]: e.target.value })
@@ -61,7 +72,8 @@ export default function Perfil() {
         ...Object.fromEntries(Object.entries(metas).map(([k, v]) => [k, numOrNull(v)])),
       })
       setPerfil(nuevo)
-      setManual(false)
+      // Lo que se guardó queda en pantalla: si eran metas a mano, siguen siéndolo.
+      setManual(sonAMano(nuevo.objetivo_activo, calc))
       api.historialPeso().then(setPesos).catch(() => {})
       toast('Perfil guardado')
     } catch (e) { toast(e.message, true) }

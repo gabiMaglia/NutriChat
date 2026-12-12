@@ -211,12 +211,16 @@ class RegistroController {
         $check->execute([$registroId, $uid]);
         if (!$check->fetch()) sendError('Registro no encontrado', 404);
 
-        // Eliminar todos los alimentos de este combo en este registro
-        $db->prepare("
+        // Los alimentos de este grupo en este día; con ?comida_id= solo los de esa
+        // comida (el mismo grupo puede estar cargado en el desayuno y en la merienda).
+        $comidaId = isset($_GET['comida_id']) && ctype_digit((string)$_GET['comida_id']) ? (int)$_GET['comida_id'] : null;
+        $sql = "
             DELETE ca FROM comida_alimentos ca
             JOIN comidas_del_dia cdd ON cdd.id = ca.comida_id
-            WHERE cdd.registro_diario_id = ? AND ca.combo_id = ?
-        ")->execute([$registroId, $comboId]);
+            WHERE cdd.registro_diario_id = ? AND ca.combo_id = ?";
+        $params = [$registroId, $comboId];
+        if ($comidaId) { $sql .= " AND cdd.id = ?"; $params[] = $comidaId; }
+        $db->prepare($sql)->execute($params);
 
         // Limpiar comidas vacías
         $db->prepare("

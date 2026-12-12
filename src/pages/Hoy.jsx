@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../context/Auth'
 import { api } from '../lib/api'
 import { ETAPAS, PATRONES, clasificarPatron, etapa as etapaDe, metasDe, momentoDelDia, totalesDe } from '../lib/nutricion'
@@ -47,8 +47,18 @@ export default function Hoy() {
   const [activas, setActivas] = useState(activasGuardadas)
   const [eligiendoComidas, setEligiendoComidas] = useState(false)
 
+  // Si se cambia de día antes de que llegue la respuesta, la vieja se descarta:
+  // si no, se mostraría (y se guardaría el agua) en el día equivocado.
+  const fechaActual = useRef(fecha)
+  fechaActual.current = fecha
   const cargar = useCallback(async () => {
-    try { setDia(await api.dia(fecha)) } catch (e) { toast(e.message, true); setDia(null) }
+    const pedida = fecha
+    try {
+      const d = await api.dia(pedida)
+      if (fechaActual.current === pedida) setDia(d)
+    } catch (e) {
+      if (fechaActual.current === pedida) { toast(e.message, true); setDia(null) }
+    }
   }, [fecha])
 
   useEffect(() => { setDia(undefined); cargar() }, [cargar])
@@ -66,6 +76,7 @@ export default function Hoy() {
   const ocultas = ETAPAS.filter(e => !visibles.includes(e))
 
   const cambiarAgua = async (delta) => {
+    if (dia === undefined) return   // todavía no se sabe cuánta agua tiene este día
     const nuevo = Math.max(0, agua + delta)
     setDia(d => ({ ...(d || { comidas: [] }), agua_ml: nuevo }))
     try { await api.guardarAgua(fecha, nuevo); if (!dia) cargar() }
@@ -90,8 +101,8 @@ export default function Hoy() {
   const quitar = async (filaId) => {
     try { await api.quitarAlimento(dia.id, filaId); cargar() } catch (e) { toast(e.message, true) }
   }
-  const quitarGrupo = async (comboId) => {
-    try { await api.quitarGrupo(dia.id, comboId); cargar() } catch (e) { toast(e.message, true) }
+  const quitarGrupo = async (comboId, comidaId) => {
+    try { await api.quitarGrupo(dia.id, comboId, comidaId); cargar() } catch (e) { toast(e.message, true) }
   }
 
   const noSugerirMas = () => {
@@ -185,8 +196,8 @@ export default function Hoy() {
           <Barra valor={agua} meta={metas.agua_ml} color="var(--agua)" alto={5} />
         </div>
         <div className="agua-botones">
-          <button className="btn-icono grande" onClick={() => cambiarAgua(-250)} disabled={agua <= 0} aria-label="Restar 250 ml"><Minus size={18} /></button>
-          <button className="chip agua-chip" onClick={() => cambiarAgua(250)}>+250</button>
+          <button className="btn-icono grande" onClick={() => cambiarAgua(-250)} disabled={dia === undefined || agua <= 0} aria-label="Restar 250 ml"><Minus size={18} /></button>
+          <button className="chip agua-chip" onClick={() => cambiarAgua(250)} disabled={dia === undefined}>+250</button>
         </div>
       </section>
 
@@ -207,7 +218,7 @@ export default function Hoy() {
               {grupos.length > 0 && <button className="btn-icono" title="Cargar un grupo" aria-label="Cargar un grupo" onClick={() => setElegirGrupo(etapa)}><Star size={19} /></button>}
               <button className="btn-agregar" onClick={() => setBuscador(etapa)} aria-label={`Agregar a ${etapa.label}`}><Plus size={20} /></button>
             </div>
-            {comida && <ListaComida alimentos={comida.alimentos} onQuitar={quitar} onQuitarGrupo={quitarGrupo} />}
+            {comida && <ListaComida alimentos={comida.alimentos} onQuitar={quitar} onQuitarGrupo={(comboId) => quitarGrupo(comboId, comida.id)} />}
           </section>
         )
       })}

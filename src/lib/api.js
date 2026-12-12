@@ -81,7 +81,7 @@ export const api = {
   agregarComida:  (fecha, comida)       => post('/registro', { fecha, comida }),
   guardarAgua:    (fecha, agua_ml)      => post('/registro', { fecha, agua_ml }),
   quitarAlimento: (registroId, filaId)  => del(`/registro/${registroId}/alimentos/${filaId}`),
-  quitarGrupo:    (registroId, comboId) => del(`/registro/${registroId}/combos/${comboId}`),
+  quitarGrupo:    (registroId, comboId, comidaId) => del(`/registro/${registroId}/combos/${comboId}?` + qs({ comida_id: comidaId })),
 
   grupos:      ()      => get('/combos').then(r => r.data),
   grupo:       (id)    => get(`/combos/${id}`).then(r => r.data),
