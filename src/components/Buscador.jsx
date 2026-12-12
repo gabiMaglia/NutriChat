@@ -127,7 +127,7 @@ export default function Buscador({ etapa, onGuardar, onCerrar, textoBoton }) {
             <input ref={inputFoto} type="file" accept="image/*" capture="environment" hidden onChange={sacarFoto} />
           </div>
           {camara && !resultados && !cat && plato.length === 0 && (
-            <BannerFoto activo={camara.activo} quedan={fotosQuedan} limite={camara.limite}
+            <BannerFoto activo={camara.activo} quedan={fotosQuedan} limite={camara.limite} etapa={etapa} frecuentes={frecuentes}
               analizando={analizando} onSacar={() => inputFoto.current?.click()} />
           )}
           {camara?.activo && analizando && plato.length > 0 && <div className="ayuda fotos-quedan"><Loader size={13} className="girando" /> Mirando la foto…</div>}
@@ -191,10 +191,41 @@ export default function Buscador({ etapa, onGuardar, onCerrar, textoBoton }) {
   )
 }
 
+// Lo que aparece en el plato según la comida en la que se entró a sacar la foto.
+const PLATO_DE = {
+  desayuno:     ['☕', '🥐', '🍓', '🧀', '🍞'],
+  almuerzo:     ['🍗', '🥗', '🍚', '🥕', '🍅'],
+  merienda:     ['🍵', '🍪', '🍎', '🥛', '🍌'],
+  cena:         ['🐟', '🥦', '🥔', '🍋', '🥬'],
+  pre_entreno:  ['🍌', '🥜', '🍞', '🍯', '🍓'],
+  post_entreno: ['🍳', '🍗', '🍠', '🥑', '🥛'],
+  permitidos:   ['🍫', '🍦', '🍕', '🍩', '🍟'],
+}
+// Íconos de categoría que no dicen nada como comida.
+const GENERICOS = new Set(['🛒', '🍽️', '🍽'])
+
+/** Cinco cosas para el plato: lo que más carga en ESA comida (no en otras) y, si falta, lo típico. */
+function comidaDelPlato(tipo, frecuentes = []) {
+  const propios = [...new Set(frecuentes.filter(a => !a.de_otra_comida).map(a => a.categoria_icono).filter(i => i && !GENERICOS.has(i)))].slice(0, 5)
+  const tipicos = PLATO_DE[tipo] || PLATO_DE.almuerzo
+  const items = propios.length >= 3 ? [...propios, ...tipicos.filter(t => !propios.includes(t))].slice(0, 5) : tipicos
+  return { items, propio: propios.length >= 3 }
+}
+
 // La acción principal del buscador (visionHeroHTML de ACTIVA2): el plato
-// vacío con los cubiertos. Sin la IA conectada queda a la vista como
-// "muy pronto"; cuando se pone la clave en el servidor se activa solo.
-function BannerFoto({ activo, quedan, limite, analizando, onSacar }) {
+// vacío con los cubiertos. Al pasar por arriba (en el celular, al aparecer)
+// el plato se llena con la comida en la que se está cargando. Sin la IA
+// conectada queda a la vista como "muy pronto"; con la clave se activa solo.
+function BannerFoto({ activo, quedan, limite, analizando, onSacar, etapa, frecuentes }) {
+  const { items, propio } = useMemo(() => comidaDelPlato(etapa?.tipo, frecuentes), [etapa?.tipo, frecuentes])
+  const [lleno, setLleno] = useState(false)
+  // Sin mouse (celular) no hay "pasar por arriba": se llena solo al aparecer.
+  useEffect(() => {
+    if (!window.matchMedia?.('(hover: none)').matches) return
+    const id = setTimeout(() => setLleno(true), 500)
+    return () => clearTimeout(id)
+  }, [])
+
   if (activo && quedan <= 0) {
     return (
       <div className="banner-foto agotado">
@@ -203,14 +234,23 @@ function BannerFoto({ activo, quedan, limite, analizando, onSacar }) {
       </div>
     )
   }
+  const nombreComida = (etapa?.label || 'comida').toLowerCase()
   return (
     <div className="banner-foto-caja">
-      <button className={'banner-foto' + (activo ? '' : ' pronto')} onClick={activo ? onSacar : undefined}
-        disabled={!activo || analizando} aria-label={activo ? 'Sacar foto a la comida' : 'Foto del plato: muy pronto'}>
+      <button className={'banner-foto' + (activo ? '' : ' pronto') + (lleno ? ' lleno' : '')}
+        onClick={activo ? onSacar : () => setLleno(l => !l)}
+        disabled={analizando} aria-disabled={!activo}
+        aria-label={activo ? 'Sacar foto a la comida' : 'Foto del plato: muy pronto'}>
+        <span className="plato-comida" aria-hidden="true">
+          {items.map((e, i) => <i key={e + i} style={{ '--n': i }}>{e}</i>)}
+        </span>
         {!activo && <span className="chip-pronto">Muy pronto</span>}
-        {analizando ? <Loader size={30} className="girando" /> : <Camera size={30} />}
-        <b>{analizando ? 'Mirando la foto…' : 'Sacar foto a la comida'}</b>
-        <small>{activo ? `Te digo qué hay en el plato · te quedan ${quedan} de ${limite} hoy` : 'Le sacás una foto al plato y te digo qué tiene'}</small>
+        <span className="banner-texto">
+          {analizando ? <Loader size={30} className="girando" /> : <Camera size={30} />}
+          <b>{analizando ? 'Mirando la foto…' : 'Sacar foto a la comida'}</b>
+          <small>{activo ? `Te digo qué hay en el plato · te quedan ${quedan} de ${limite} hoy` : 'Le sacás una foto al plato y te digo qué tiene'}</small>
+        </span>
+        <span className="banner-pie">{propio ? `Tu ${nombreComida} de siempre` : `Una idea de ${nombreComida}`}</span>
       </button>
       {activo && <p className="ayuda banner-foto-nota">Sacale foto al plato: no a personas ni documentos. La foto se analiza con un servicio externo y no se guarda.</p>}
     </div>
