@@ -126,13 +126,11 @@ export default function Buscador({ etapa, onGuardar, onCerrar, textoBoton }) {
             )}
             <input ref={inputFoto} type="file" accept="image/*" capture="environment" hidden onChange={sacarFoto} />
           </div>
-          {camara?.activo && (
-            <div className="ayuda fotos-quedan">
-              {analizando ? 'Mirando la foto…' : fotosQuedan > 0
-                ? <><Camera size={13} /> Sacale una foto al plato · te quedan {fotosQuedan} de {camara.limite} hoy</>
-                : 'Ya usaste las fotos de hoy. Buscá los alimentos a mano.'}
-            </div>
+          {camara && !resultados && !cat && plato.length === 0 && (
+            <BannerFoto activo={camara.activo} quedan={fotosQuedan} limite={camara.limite}
+              analizando={analizando} onSacar={() => inputFoto.current?.click()} />
           )}
+          {camara?.activo && analizando && plato.length > 0 && <div className="ayuda fotos-quedan"><Loader size={13} className="girando" /> Mirando la foto…</div>}
 
           {plato.length > 0 && (
             <div className="plato">
@@ -190,6 +188,32 @@ export default function Buscador({ etapa, onGuardar, onCerrar, textoBoton }) {
           )}
         </>}
     </Modal>
+  )
+}
+
+// La acción principal del buscador (visionHeroHTML de ACTIVA2): el plato
+// vacío con los cubiertos. Sin la IA conectada queda a la vista como
+// "muy pronto"; cuando se pone la clave en el servidor se activa solo.
+function BannerFoto({ activo, quedan, limite, analizando, onSacar }) {
+  if (activo && quedan <= 0) {
+    return (
+      <div className="banner-foto agotado">
+        <b>📷 Llegaste al límite de fotos por hoy</b>
+        <small>Mañana se renueva. Mientras tanto, buscá el alimento acá arriba.</small>
+      </div>
+    )
+  }
+  return (
+    <div className="banner-foto-caja">
+      <button className={'banner-foto' + (activo ? '' : ' pronto')} onClick={activo ? onSacar : undefined}
+        disabled={!activo || analizando} aria-label={activo ? 'Sacar foto a la comida' : 'Foto del plato: muy pronto'}>
+        {!activo && <span className="chip-pronto">Muy pronto</span>}
+        {analizando ? <Loader size={30} className="girando" /> : <Camera size={30} />}
+        <b>{analizando ? 'Mirando la foto…' : 'Sacar foto a la comida'}</b>
+        <small>{activo ? `Te digo qué hay en el plato · te quedan ${quedan} de ${limite} hoy` : 'Le sacás una foto al plato y te digo qué tiene'}</small>
+      </button>
+      {activo && <p className="ayuda banner-foto-nota">Sacale foto al plato: no a personas ni documentos. La foto se analiza con un servicio externo y no se guarda.</p>}
+    </div>
   )
 }
 

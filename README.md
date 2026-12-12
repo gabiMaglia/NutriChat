@@ -141,6 +141,7 @@ Respuestas: `{ success, message, data }`. Todo menos `/auth/login` lleva `Author
   - **Groq**: gratis y sin tarjeta, con un modelo de visión (Qwen) de unas 250 consultas por día. Muy rápido. Hay que adaptar el código.
   - **OpenRouter**: modelos gratis que entienden imágenes (Gemma, Mistral Small), unas 50 consultas por día. Hay que adaptar el código.
   - **Pago** (más adelante): Gemini pago, centavos por foto y sin usar las fotos para entrenar.
+  - La pantalla ya está lista: en el buscador está el banner del plato de ACTIVA2 con "Muy pronto", y se activa solo al poner la clave. Cuando se elija el servicio, revisar el texto de privacidad que se muestra abajo del banner.
   - Para gastar poco ya hay un tope de 5 fotos por persona por día, que el admin cambia por usuario, y la foto viaja achicada (~150 KB).
 - **El "Chat" de NutriChat**: un asistente que conteste con tus datos ("¿qué ceno para llegar a la proteína?"). Iría por la API en PHP, como la foto.
 - Olvidé mi contraseña (necesita configurar mail) y entrar con Google.
