@@ -1,0 +1,215 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { api } from '../lib/api'
+import { aporte } from '../lib/nutricion'
+import { num } from '../lib/fechas'
+import { Modal, toast } from './ui'
+import NuevoAlimento from './NuevoAlimento'
+
+// Buscador de alimentos de una comida. Se arma un "plato" (carrito) con uno o
+// varios alimentos y se guarda todo junto. Igual que en ACTIVA2: sin buscar
+// muestra lo que más cargás en esa comida, y la cantidad viene precargada con
+// la que usás siempre.
+export default function Buscador({ etapa, onGuardar, onCerrar }) {
+  const [q, setQ] = useState('')
+  const [resultados, setResultados] = useState(null)
+  const [frecuentes, setFrecuentes] = useState([])
+  const [elegido, setElegido] = useState(null)        // alimento al que se le está poniendo cantidad
+  const [plato, setPlato] = useState([])
+  const [guardando, setGuardando] = useState(false)
+  const [creando, setCreando] = useState(false)
+  const [camara, setCamara] = useState(null)
+  const [analizando, setAnalizando] = useState(false)
+  const [sinEncontrar, setSinEncontrar] = useState([])
+  const inputFoto = useRef(null)
+
+  useEffect(() => {
+    api.frecuentes(etapa.tipo).then(r => setFrecuentes(r.top || [])).catch(() => {})
+    api.camaraEstado().then(setCamara).catch(() => {})
+  }, [etapa.tipo])
+
+  useEffect(() => {
+    if (q.trim().length < 2) { setResultados(null); return }
+    let vigente = true
+    const id = setTimeout(() => {
+      api.alimentos(q.trim()).then(r => vigente && setResultados(r.data)).catch(() => vigente && setResultados([]))
+    }, 250)
+    return () => { vigente = false; clearTimeout(id) }
+  }, [q])
+
+  const totalPlato = useMemo(() => plato.reduce((t, it) => {
+    const a = aporte(it.alimento, it.cantidad_g)
+    return { cal: t.cal + a.cal, prot: t.prot + a.prot, carb: t.carb + a.carb, gras: t.gras + a.gras }
+  }, { cal: 0, prot: 0, carb: 0, gras: 0 }), [plato])
+
+  const sumar = (alimento, cantidad_g) => {
+    setPlato(p => [...p, { alimento, cantidad_g }])
+    setElegido(null)
+    setQ('')
+  }
+
+  const guardar = async () => {
+    setGuardando(true)
+    try {
+      await onGuardar(plato.map(it => ({ alimento_id: it.alimento.id, cantidad_g: Math.round(it.cantidad_g * 10) / 10 })))
+    } catch (e) {
+      toast(e.message, true)
+      setGuardando(false)
+    }
+  }
+
+  const sacarFoto = async (e) => {
+    const file = e.target.files?.[0]
+    e.target.value = ''
+    if (!file) return
+    setAnalizando(true)
+    try {
+      const r = await api.reconocer(await achicarImagen(file))
+      const encontrados = r.items.filter(it => it.alimento)
+      setPlato(p => [...p, ...encontrados.map(it => ({ alimento: it.alimento, cantidad_g: it.cantidad_g }))])
+      setSinEncontrar(r.items.filter(it => !it.alimento).map(it => it.detectado))
+      toast(`Detecté ${r.items.length} alimento${r.items.length === 1 ? '' : 's'}. Revisá las cantidades.`)
+    } catch (err) {
+      toast(err.message, true)
+    } finally {
+      setAnalizando(false)
+    }
+  }
+
+  if (creando) {
+    return (
+      <Modal titulo="Nuevo alimento" onCerrar={() => setCreando(false)}>
+        <NuevoAlimento nombreInicial={q} onCreado={(a) => { setCreando(false); setElegido(a) }} />
+      </Modal>
+    )
+  }
+
+  const lista = resultados ?? frecuentes
+  const pie = plato.length > 0 && (
+    <button className="btn btn-primario ancho" onClick={guardar} disabled={guardando}>
+      {guardando ? 'Guardando…' : `Agregar a ${etapa.label} · ${num(totalPlato.cal)} kcal`}
+    </button>
+  )
+
+  return (
+    <Modal titulo={`${etapa.emoji} ${etapa.label}`} onCerrar={onCerrar} pie={pie}>
+      {elegido
+        ? <Cantidad alimento={elegido} onListo={sumar} onVolver={() => setElegido(null)} />
+        : <>
+          <div className="buscador-barra">
+            <input className="buscador-input" autoFocus placeholder="Buscar alimento…" value={q} onChange={e => setQ(e.target.value)} />
+            {camara?.activo && (
+              <button className="btn-icono grande" title="Reconocer por foto" disabled={analizando} onClick={() => inputFoto.current?.click()}>
+                {analizando ? '⏳' : '📷'}
+              </button>
+            )}
+            <input ref={inputFoto} type="file" accept="image/*" capture="environment" hidden onChange={sacarFoto} />
+          </div>
+
+          {plato.length > 0 && (
+            <div className="plato">
+              <div className="plato-titulo">En el plato</div>
+              {plato.map((it, n) => (
+                <div className="fila-alimento" key={n}>
+                  <div className="fa-info">
+                    <div className="fa-nombre">{it.alimento.nombre}</div>
+                    <div className="fa-detalle">
+                      <input type="number" inputMode="decimal" className="input-mini" value={it.cantidad_g}
+                        onChange={e => setPlato(p => p.map((x, k) => k === n ? { ...x, cantidad_g: Number(e.target.value) } : x))} /> g
+                    </div>
+                  </div>
+                  <div className="fa-kcal">{num(aporte(it.alimento, it.cantidad_g).cal)} kcal</div>
+                  <button className="btn-icono" onClick={() => setPlato(p => p.filter((_, k) => k !== n))} aria-label="Quitar">✕</button>
+                </div>
+              ))}
+              {sinEncontrar.length > 0 && (
+                <div className="aviso">No encontré en la base: {sinEncontrar.join(', ')}. Buscalos a mano.</div>
+              )}
+            </div>
+          )}
+
+          <div className="lista-titulo">{resultados ? `${resultados.length} resultado${resultados.length === 1 ? '' : 's'}` : frecuentes.length ? 'Lo que más cargás' : 'Escribí al menos 2 letras'}</div>
+          <div className="lista">
+            {lista.map(a => (
+              <button key={a.id} className="item-alimento" onClick={() => setElegido(a)}>
+                <span className="ia-icono">{a.categoria_icono || '🍽️'}</span>
+                <span className="ia-texto">
+                  <b>{a.nombre}</b>
+                  <small>{num(a.calorias)} kcal · P {num(a.proteinas_g, 1)} · C {num(a.carbohidratos_g, 1)} · G {num(a.grasas_g, 1)} <i>por 100 g</i></small>
+                </span>
+                <span className="ia-mas">+</span>
+              </button>
+            ))}
+          </div>
+          {resultados && (
+            <button className="btn btn-secundario ancho" onClick={() => setCreando(true)}>
+              ¿No está? Cargar “{q.trim()}” como alimento nuevo
+            </button>
+          )}
+        </>}
+    </Modal>
+  )
+}
+
+// Elegir cuánto: en gramos o, si el alimento tiene, en unidades (1 huevo = 50 g).
+function Cantidad({ alimento, onListo, onVolver }) {
+  const porUnidad = Number(alimento.gramos_por_unidad) || 0
+  const [modo, setModo] = useState(porUnidad ? 'unidad' : 'g')
+  const usual = Number(alimento.cantidad_usual) || 0
+  const [valor, setValor] = useState(
+    porUnidad ? (usual ? Math.round((usual / porUnidad) * 2) / 2 || 1 : 1) : (usual || 100)
+  )
+  const gramos = modo === 'unidad' ? valor * porUnidad : valor
+  const a = aporte(alimento, gramos)
+  const rapidos = modo === 'unidad' ? [0.5, 1, 2, 3] : [50, 100, 150, 200]
+
+  return (
+    <div className="cantidad">
+      <button className="link" onClick={onVolver}>← Volver</button>
+      <h3>{alimento.nombre}</h3>
+      {porUnidad > 0 && (
+        <div className="opciones-fila">
+          <button className={'opcion' + (modo === 'unidad' ? ' activa' : '')} onClick={() => { setModo('unidad'); setValor(1) }}>
+            {alimento.nombre_unidad || 'unidad'} ({num(porUnidad)} g)
+          </button>
+          <button className={'opcion' + (modo === 'g' ? ' activa' : '')} onClick={() => { setModo('g'); setValor(100) }}>gramos</button>
+        </div>
+      )}
+      <div className="cantidad-input">
+        <button className="btn-icono grande" onClick={() => setValor(v => Math.max(0, +(v - (modo === 'unidad' ? 0.5 : 10)).toFixed(1)))}>−</button>
+        <input type="number" inputMode="decimal" value={valor} onChange={e => setValor(Number(e.target.value))} />
+        <span>{modo === 'unidad' ? (alimento.nombre_unidad || 'u') : 'g'}</span>
+        <button className="btn-icono grande" onClick={() => setValor(v => +(v + (modo === 'unidad' ? 0.5 : 10)).toFixed(1))}>+</button>
+      </div>
+      <div className="opciones-fila">
+        {rapidos.map(r => <button key={r} className="chip" onClick={() => setValor(r)}>{r}{modo === 'g' ? ' g' : ''}</button>)}
+      </div>
+      <div className="aporte">
+        <div><b>{num(a.cal)}</b><small>kcal</small></div>
+        <div><b>{num(a.prot, 1)}</b><small>prot</small></div>
+        <div><b>{num(a.carb, 1)}</b><small>carbos</small></div>
+        <div><b>{num(a.gras, 1)}</b><small>grasas</small></div>
+      </div>
+      <button className="btn btn-primario ancho" disabled={!(gramos > 0)} onClick={() => onListo(alimento, gramos)}>
+        Sumar al plato
+      </button>
+    </div>
+  )
+}
+
+// Igual que visionAchicar() de ACTIVA2: la foto viaja chica (~150 KB).
+function achicarImagen(file, maxLado = 1024, calidad = 0.72) {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    img.onload = () => {
+      const escala = Math.min(1, maxLado / Math.max(img.width, img.height))
+      const c = document.createElement('canvas')
+      c.width = Math.round(img.width * escala)
+      c.height = Math.round(img.height * escala)
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height)
+      URL.revokeObjectURL(img.src)
+      resolve(c.toDataURL('image/jpeg', calidad))
+    }
+    img.onerror = () => reject(new Error('No se pudo leer la imagen'))
+    img.src = URL.createObjectURL(file)
+  })
+}

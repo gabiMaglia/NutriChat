@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# NutriChat
+api/config/secrets.php
+.env.local

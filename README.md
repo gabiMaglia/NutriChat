@@ -1,8 +1,121 @@
-# React + Vite
+# NutriChat
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+App de nutrición: registrás lo que comés, ves tus calorías y macros del día contra tus metas, y un resumen de la semana o del mes con consejos. Se instala en el celular como una app (PWA).
 
-Currently, two official plugins are available:
+Sale del sistema de nutrición de **ACTIVA2**: el mismo registro de comidas, la misma calculadora de metas, el mismo catálogo de alimentos y el mismo resumen, separados de la parte de gimnasio y armados como app propia.
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+---
+
+## 💬 Mensajes
+
+> **Para Gaby, de Jehiel:** ¡Hola Gaby! Te mando un saludo grande 👋. Retomamos NutriChat con otra idea: ahora es la app de nutrición, armada con lo que ya teníamos andando en ACTIVA2 pero en React, como lo venías haciendo vos. Cuando lo veas, activá de nuevo y seguimos. Podemos dejarnos mensajes acá abajo. =)
+
+_(Para contestar, agregá tu mensaje debajo de este y hacé commit.)_
+
+---
+
+## Tecnología
+
+| Parte | Con qué |
+|---|---|
+| Pantallas | React 18 + Vite + React Router |
+| Instalable | `vite-plugin-pwa` (manifest + service worker) |
+| API | PHP 8 sin frameworks (`api/`), sesiones con JWT |
+| Base | MySQL / MariaDB (`db/`) |
+| Foto de comida (opcional) | Gemini, igual que en ACTIVA2 |
+
+## Qué hace
+
+- **Alta en pasos**: cuenta → datos (sexo, nacimiento, altura, peso) → actividad → objetivo → metas calculadas (Mifflin-St Jeor × actividad ± ajuste por objetivo).
+- **Hoy**: calorías y macros consumidos contra la meta, patrón del día (balanceado, low carb, keto…), agua, y las comidas del día (desayuno, almuerzo, merienda, cena; se pueden sumar pre/post-entreno y permitidos).
+- **Buscador de alimentos**: 558 alimentos argentinos con macros y micronutrientes. Muestra lo que más cargás en esa comida, con la cantidad que usás siempre. Cantidades en gramos o en unidades (1 huevo, 1 rodaja…). Se arma un plato con varios alimentos y se guarda junto. Si un alimento no está, lo cargás vos (queda privado hasta que el admin lo aprueba).
+- **Grupos**: cuando repetís la misma comida 3 veces, la app ofrece guardarla y después la cargás de un toque.
+- **Resumen** de 7 días o del mes: promedio, días en meta, gráfico, distribución de macros, conclusión con recomendaciones y calidad (ultraprocesados, grasas saturadas, azúcar, fibra, sodio).
+- **Perfil**: datos, objetivo, metas automáticas o a mano, historial de peso, instalar la app.
+- **Foto del plato** (si se configura la clave de Gemini): detecta los alimentos y los pone en el plato para corregir.
+
+## Estructura
+
+```
+api/                 API en PHP (se sube tal cual al hosting)
+  index.php          todas las rutas
+  config/            database.php + secrets.ejemplo.php (secrets.php NO va a git)
+  controllers/       Auth, Perfil, Alimentos, Nutricion (registro, resumen, grupos), Vision
+  helpers/metas.php  calculadora de metas (la misma que src/lib/metas.js)
+db/
+  01_estructura.sql  tablas
+  02_alimentos.sql   catálogo inicial
+src/
+  pages/             Login, Registro, Hoy, Resumen, Grupos, Perfil
+  components/        Buscador, NuevoAlimento, Layout, ui
+  lib/               api.js (cliente de la API), metas.js, nutricion.js, fechas.js
+public/              íconos y .htaccess de la raíz
+```
+
+## Correrlo en tu compu
+
+Hace falta Node 18+, PHP 8.1+ y MySQL o MariaDB (Laragon o XAMPP traen PHP y MySQL).
+
+1. Crear la base `nutrichat` (utf8mb4) e importar, en orden, `db/01_estructura.sql` y `db/02_alimentos.sql`.
+2. Si tu MySQL no es `root` sin contraseña en 127.0.0.1, copiá `api/config/secrets.ejemplo.php` como `api/config/secrets.php` y poné tus datos.
+3. En una terminal, la API:
+   ```bash
+   npm run api
+   ```
+4. En otra terminal, la app:
+   ```bash
+   npm install
+   npm run dev
+   ```
+5. Abrir http://localhost:5173 y crear una cuenta.
+
+Vite manda todo lo que empieza con `/api` al PHP del paso 3.
+
+## Publicarlo en Hostinger (subdominio)
+
+1. **Subdominio**: en hPanel → Dominios → Subdominios, crear `nutrichat` (queda con su propia carpeta, por ejemplo `public_html/nutrichat`). Activar el SSL del subdominio: la app instalable necesita HTTPS.
+2. **Base**: en hPanel → Bases de datos MySQL, crear una base y un usuario. En phpMyAdmin, importar `db/01_estructura.sql` y después `db/02_alimentos.sql`.
+3. **Armar el paquete** en tu compu:
+   ```bash
+   npm run paquete
+   ```
+   Deja en `dist/` la app compilada y la carpeta `api/`.
+4. **Subir** el *contenido* de `dist/` (incluidos los `.htaccess`, que son archivos ocultos) a la carpeta del subdominio.
+5. **Secretos**: en el servidor, copiar `api/config/secrets.ejemplo.php` como `api/config/secrets.php` y completar `ENV = production`, los datos de la base y un `JWT_SECRET` largo y aleatorio. Este archivo vive solo en el servidor y el paquete no lo pisa.
+6. Entrar a `https://nutrichat.tudominio.com`. En Android aparece "Instalar"; en iPhone: Compartir → "Agregar a inicio".
+
+Para hacerte admin (aprobar alimentos que cargan los usuarios): en phpMyAdmin, `UPDATE usuarios SET rol_id = 1 WHERE email = 'tu@mail';`
+
+## API
+
+Respuestas: `{ success, message, data }`. Todo menos `/auth/*` lleva `Authorization: Bearer <token>`.
+
+| Método y ruta | Qué hace |
+|---|---|
+| `POST /auth/register` | crea la cuenta (acepta datos y objetivo, y calcula metas) |
+| `POST /auth/login` | entra (con freno a intentos fallidos) |
+| `GET/PUT /perfil` · `GET /perfil/peso` | datos, objetivo y metas · historial de peso |
+| `GET /alimentos?q=` · `GET /alimentos/{id}` · `POST /alimentos` | buscar · ver · cargar uno propio |
+| `GET /categorias` | categorías del catálogo |
+| `GET /registro?fecha=` · `POST /registro` | el día · sumar comida o agua |
+| `DELETE /registro/{id}/alimentos/{fila}` · `/combos/{id}` | quitar un alimento o un grupo del día |
+| `GET/POST /combos` · `DELETE /combos/{id}` | grupos |
+| `GET /nutricion/resumen?periodo=semana\|mes` | resumen del período |
+| `GET /nutricion/frecuentes?tipo=` · `POST /nutricion/sugerir-grupo` | lo más cargado · ¿ofrecer grupo? |
+| `GET /nutricion/reconocer/estado` · `POST /nutricion/reconocer` | foto del plato |
+
+## Qué cambió respecto de ACTIVA2
+
+- Sin modo profesional/cliente, rutinas, cardio ni fotos de progreso: cada persona maneja solo lo suyo.
+- Las metas se calculan en el servidor al registrarse o al cambiar de objetivo. En ACTIVA2 quien elegía objetivo al registrarse quedaba sin metas, con 2800 kcal fijos.
+- Guardar una comida valida los alimentos y lo hace todo junto: antes un dato malo dejaba la comida guardada a medias.
+- Cargar una comida ya no pone el agua del día en 0.
+- El peso del día se guarda una sola vez (faltaba la clave única).
+- La búsqueda muestra primero lo que empieza con lo que escribiste.
+
+## Pendiente / ideas
+
+- **El "Chat" de NutriChat**: un asistente que conteste con tus datos ("¿qué ceno para llegar a la proteína?"). Iría por la API en PHP, como la foto.
+- Olvidé mi contraseña (necesita configurar mail) y entrar con Google.
+- Pantalla de admin para aprobar los alimentos que cargan los usuarios (la API ya lo tiene).
+- Traer el catálogo exacto de producción de ACTIVA2: exportar `categorias_alimento` y `alimentos` desde phpMyAdmin y usar ese archivo en lugar de `db/02_alimentos.sql`.

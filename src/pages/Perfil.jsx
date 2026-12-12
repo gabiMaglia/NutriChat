@@ -1,0 +1,142 @@
+import { useEffect, useMemo, useState } from 'react'
+import { useAuth } from '../context/Auth'
+import { api } from '../lib/api'
+import { ACTIVIDADES, OBJETIVOS, calcularMetas } from '../lib/metas'
+import { num } from '../lib/fechas'
+import { toast } from '../components/ui'
+import { useInstalar } from '../lib/instalar'
+
+const numOrNull = (v) => (v === '' || v === null || v === undefined ? null : Number(v))
+
+export default function Perfil() {
+  const { perfil, setPerfil, salir } = useAuth()
+  const pf = perfil.perfil_fisico || {}
+  const ob = perfil.objetivo_activo || {}
+  const instalar = useInstalar()
+
+  const [d, setD] = useState({
+    nombre: perfil.nombre,
+    sexo_biologico: pf.sexo_biologico || 'masculino',
+    fecha_nacimiento: pf.fecha_nacimiento || '',
+    altura_cm: pf.altura_cm != null ? Number(pf.altura_cm) : '', peso_kg: pf.peso_kg != null ? Number(pf.peso_kg) : '',
+    peso_objetivo_kg: pf.peso_objetivo_kg != null ? Number(pf.peso_objetivo_kg) : '', grasa_corporal_pct: pf.grasa_corporal_pct != null ? Number(pf.grasa_corporal_pct) : '',
+    nivel_actividad: pf.nivel_actividad || 'sedentario',
+    objetivo: ob.tipo || 'mantenimiento',
+  })
+  const [metas, setMetas] = useState({
+    calorias_meta: ob.calorias_meta ?? '', proteinas_g: ob.proteinas_g ?? '',
+    carbohidratos_g: ob.carbohidratos_g ?? '', grasas_g: ob.grasas_g ?? '', agua_ml: ob.agua_ml ?? '',
+  })
+  const [manual, setManual] = useState(false)
+  const [guardando, setGuardando] = useState(false)
+  const [pesos, setPesos] = useState([])
+  const set = (k) => (e) => setD({ ...d, [k]: e.target.value })
+  const setM = (k) => (e) => { setManual(true); setMetas({ ...metas, [k]: e.target.value }) }
+
+  useEffect(() => { api.historialPeso().then(setPesos).catch(() => {}) }, [])
+
+  const calc = useMemo(() => calcularMetas(d, d.objetivo), [d])
+  // Mientras no las toque a mano, las metas siguen a los datos.
+  useEffect(() => {
+    if (!manual && calc) setMetas({
+      calorias_meta: calc.calorias_meta, proteinas_g: calc.proteinas_g,
+      carbohidratos_g: calc.carbohidratos_g, grasas_g: calc.grasas_g, agua_ml: calc.agua_ml,
+    })
+  }, [calc, manual])
+
+  const imc = d.peso_kg > 0 && d.altura_cm > 0 ? d.peso_kg / (d.altura_cm / 100) ** 2 : null
+  const imcCat = imc && (imc < 18.5 ? 'Bajo peso' : imc < 25 ? 'Normal' : imc < 30 ? 'Sobrepeso' : 'Obesidad')
+
+  const guardar = async () => {
+    setGuardando(true)
+    try {
+      const nuevo = await api.guardarPerfil({
+        nombre: d.nombre, sexo_biologico: d.sexo_biologico, fecha_nacimiento: d.fecha_nacimiento || null,
+        altura_cm: numOrNull(d.altura_cm), peso_kg: numOrNull(d.peso_kg),
+        peso_objetivo_kg: numOrNull(d.peso_objetivo_kg), grasa_corporal_pct: numOrNull(d.grasa_corporal_pct),
+        nivel_actividad: d.nivel_actividad, objetivo: d.objetivo,
+        ...Object.fromEntries(Object.entries(metas).map(([k, v]) => [k, numOrNull(v)])),
+      })
+      setPerfil(nuevo)
+      setManual(false)
+      api.historialPeso().then(setPesos).catch(() => {})
+      toast('Perfil guardado ✓')
+    } catch (e) { toast(e.message, true) }
+    setGuardando(false)
+  }
+
+  return (
+    <div className="pagina">
+      <header className="cabecera perfil-cabecera">
+        <div className="avatar">{(d.nombre?.[0] || '?').toUpperCase()}</div>
+        <div><h1>{perfil.nombre}</h1><div className="saludo">{perfil.email}</div></div>
+      </header>
+
+      {instalar && (
+        <button className="tarjeta instalar" onClick={instalar}>
+          📲 <span><b>Instalá NutriChat</b><small>Tenela en tu pantalla de inicio, como una app.</small></span>
+        </button>
+      )}
+
+      <section className="tarjeta">
+        <h3>Tus datos</h3>
+        <label className="campo"><span>Nombre</span><input value={d.nombre} onChange={set('nombre')} /></label>
+        <div className="fila">
+          <label className="campo"><span>Sexo</span>
+            <select value={d.sexo_biologico} onChange={set('sexo_biologico')}>
+              <option value="femenino">Femenino</option><option value="masculino">Masculino</option>
+            </select></label>
+          <label className="campo"><span>Nacimiento</span><input type="date" value={d.fecha_nacimiento} onChange={set('fecha_nacimiento')} /></label>
+        </div>
+        <div className="fila">
+          <label className="campo"><span>Altura (cm)</span><input type="number" inputMode="decimal" value={d.altura_cm} onChange={set('altura_cm')} /></label>
+          <label className="campo"><span>Peso (kg)</span><input type="number" inputMode="decimal" step="0.1" value={d.peso_kg} onChange={set('peso_kg')} /></label>
+        </div>
+        <div className="fila">
+          <label className="campo"><span>Peso objetivo (kg)</span><input type="number" inputMode="decimal" step="0.1" value={d.peso_objetivo_kg} onChange={set('peso_objetivo_kg')} /></label>
+          <label className="campo"><span>% de grasa</span><input type="number" inputMode="decimal" step="0.1" value={d.grasa_corporal_pct} onChange={set('grasa_corporal_pct')} placeholder="si lo sabés" /></label>
+        </div>
+        {imc && <p className="ayuda">IMC <b>{imc.toFixed(1)}</b> · {imcCat}. Ojo: no distingue músculo de grasa.</p>}
+        <label className="campo"><span>Actividad</span>
+          <select value={d.nivel_actividad} onChange={set('nivel_actividad')}>
+            {ACTIVIDADES.map(a => <option key={a.valor} value={a.valor}>{a.label} — {a.detalle}</option>)}
+          </select></label>
+        <label className="campo"><span>Objetivo</span>
+          <select value={d.objetivo} onChange={set('objetivo')}>
+            {OBJETIVOS.map(o => <option key={o.valor} value={o.valor}>{o.emoji} {o.label}</option>)}
+          </select></label>
+      </section>
+
+      <section className="tarjeta">
+        <div className="titulo-con-accion">
+          <h3>Metas diarias</h3>
+          {manual && calc && <button className="link" onClick={() => setManual(false)}>↻ Volver a calcular</button>}
+        </div>
+        {calc && !manual && <p className="ayuda">Basal {num(calc.tmb)} kcal × {calc.factor} de actividad = {num(calc.tdee)} kcal, con {calc.objetivo.ajuste}.</p>}
+        {manual && <p className="ayuda">Las estás ajustando a mano.</p>}
+        <div className="fila">
+          <label className="campo"><span>Calorías</span><input type="number" value={metas.calorias_meta} onChange={setM('calorias_meta')} /></label>
+          <label className="campo"><span>Agua (ml)</span><input type="number" step="50" value={metas.agua_ml} onChange={setM('agua_ml')} /></label>
+        </div>
+        <div className="fila tres">
+          <label className="campo"><span>Proteína</span><input type="number" value={metas.proteinas_g} onChange={setM('proteinas_g')} /></label>
+          <label className="campo"><span>Carbos</span><input type="number" value={metas.carbohidratos_g} onChange={setM('carbohidratos_g')} /></label>
+          <label className="campo"><span>Grasas</span><input type="number" value={metas.grasas_g} onChange={setM('grasas_g')} /></label>
+        </div>
+      </section>
+
+      <button className="btn btn-primario ancho" onClick={guardar} disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar cambios'}</button>
+
+      {pesos.length > 1 && (
+        <section className="tarjeta">
+          <h3>Tu peso</h3>
+          <div className="pesos">
+            {pesos.slice(-8).map(p => <div key={p.fecha}><b>{num(p.peso_kg, 1)}</b><small>{p.fecha.slice(8)}/{p.fecha.slice(5, 7)}</small></div>)}
+          </div>
+        </section>
+      )}
+
+      <button className="btn btn-secundario ancho" onClick={salir}>Cerrar sesión</button>
+    </div>
+  )
+}
