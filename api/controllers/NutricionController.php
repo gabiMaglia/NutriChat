@@ -701,7 +701,54 @@ class NutricionController {
             $relleno = $this->consultarFrecuentes($db, $uid, null, $limit - count($items), $yaEstan, $orden);
             foreach ($relleno as $r) { $r['de_otra_comida'] = true; $items[] = $r; }
         }
+        // Quien recién empieza no tiene historial: se completa con lo típico de esa comida,
+        // así al tocar "Desayuno" ya hay una lista para elegir sin escribir.
+        if (count($items) < $limit) {
+            $yaEstan = array_column($items, 'id');
+            foreach ($this->sugeridos($db, $tipo, $limit - count($items), $yaEstan) as $r) {
+                $r['de_otra_comida'] = true;
+                $r['sugerido'] = true;
+                $items[] = $r;
+            }
+        }
         return $items;
+    }
+
+    /** Alimentos típicos de cada comida, en el orden en que se muestran. */
+    private const SUGERIDOS = [
+        'desayuno'     => ['Café con leche', 'Mate cebado', 'Pan francés', 'Tostadas', 'Queso untable', 'Mermelada', 'Huevo entero', 'Yogur natural', 'Avena', 'Banana', 'Leche entera', 'Galletitas de agua'],
+        'merienda'     => ['Mate cebado', 'Café con leche', 'Yogur natural', 'Tostadas', 'Queso untable', 'Mermelada', 'Banana', 'Manzana', 'Galletitas de agua', 'Pan francés', 'Almendras', 'Leche entera'],
+        'almuerzo'     => ['Pechuga de pollo cocida', 'Arroz blanco cocido', 'Fideos cocidos', 'Carne para milanesa (cruda)', 'Bife de chorizo', 'Papa hervida', 'Lechuga', 'Tomate', 'Zanahoria', 'Huevo entero', 'Aceite de oliva', 'Lentejas cocidas'],
+        'cena'         => ['Merluza al horno', 'Pechuga de pollo cocida', 'Brócoli al vapor', 'Zapallo', 'Batata al horno', 'Lechuga', 'Tomate', 'Huevo entero', 'Arroz integral cocido', 'Fideos cocidos', 'Aceite de oliva', 'Queso fresco'],
+        'pre_entreno'  => ['Banana', 'Avena', 'Tostadas', 'Mermelada', 'Café solo espresso', 'Galletitas de arroz', 'Manzana', 'Yogur natural', 'Pan francés', 'Almendras', 'Mate cebado', 'Huevo entero'],
+        'post_entreno' => ['Proteína Whey 30g', 'Banana', 'Yogur griego', 'Leche descremada', 'Avena', 'Huevo entero', 'Pechuga de pollo cocida', 'Arroz blanco cocido', 'Tostadas', 'Queso fresco', 'Manzana', 'Almendras'],
+        'permitidos'   => ['Papas fritas de paquete', 'Galletitas dulces', 'Pan dulce', 'Leche chocolatada', 'Galletitas rellenas', 'Arroz con leche', 'Queso cremoso', 'Almendras tostadas saladas', 'Mermelada', 'Banana', 'Yogur firme con frutas', 'Café con leche'],
+    ];
+
+    private function sugeridos(PDO $db, ?string $tipo, int $limit, array $excluir): array {
+        if ($limit < 1) return [];
+        $nombres = self::SUGERIDOS[$tipo ?? ''] ?? self::SUGERIDOS['almuerzo'];
+        $marcas = implode(',', array_fill(0, count($nombres), '?'));
+        $st = $db->prepare("
+            SELECT a.id, a.nombre, a.calorias, a.proteinas_g, a.carbohidratos_g,
+                   a.grasas_g, a.fibra_g, a.categoria_id, a.coccion,
+                   a.gramos_por_unidad, a.nombre_unidad,
+                   cat.icono AS categoria_icono, 0 AS veces
+            FROM alimentos a
+            LEFT JOIN categorias_alimento cat ON cat.id = a.categoria_id
+            WHERE a.publicado = 1 AND a.nombre IN ($marcas)
+            ORDER BY FIELD(a.nombre, $marcas)");
+        $st->execute(array_merge($nombres, $nombres));
+        $fuera = array_flip(array_map('intval', $excluir));
+        $vistos = [];
+        $out = [];
+        foreach ($st->fetchAll(PDO::FETCH_ASSOC) as $r) {
+            if (isset($fuera[(int)$r['id']]) || isset($vistos[$r['nombre']])) continue;
+            $vistos[$r['nombre']] = true;
+            $out[] = $r;
+            if (count($out) >= $limit) break;
+        }
+        return $out;
     }
 
     /**

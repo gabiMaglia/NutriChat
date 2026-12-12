@@ -207,6 +207,7 @@ export default function Hoy() {
         return (
           <section className={'tarjeta etapa' + (esHoy && etapa.tipo === momento.tipo ? ' actual' : '')} key={etapa.tipo} style={{ '--tinte': etapa.color }}>
             <div className={'etapa-cabecera' + (etapa.imagen ? ' con-imagen' : '')}
+              onClick={e => { if (!e.target.closest('button')) setBuscador(etapa) }}
               style={etapa.imagen ? { '--img': `url(${etapa.imagen})`, '--base': etapa.base } : undefined}>
               {etapa.imagen
                 ? <span className="medallon" aria-hidden="true" />

@@ -168,7 +168,9 @@ export default function Buscador({ etapa, onGuardar, onCerrar, textoBoton }) {
           )}
           <div className="lista-titulo">{resultados ? `${resultados.length} resultado${resultados.length === 1 ? '' : 's'}`
             : cat ? (porCategoria === undefined ? 'Cargando…' : `${cat.nombre} · ${(porCategoria || []).length}`)
-            : frecuentes.length ? 'Lo que más cargás' : 'Escribí al menos 2 letras o elegí una categoría'}</div>
+            : !frecuentes.length ? 'Escribí al menos 2 letras o elegí una categoría'
+            : frecuentes.every(a => a.sugerido) ? `Para empezar: lo típico de ${etapa?.label?.toLowerCase() || 'esta comida'}`
+            : 'Lo que más cargás'}</div>
           <div className="lista">
             {lista.map(a => (
               <button key={a.id} className="item-alimento" onClick={() => setElegido(a)}>
