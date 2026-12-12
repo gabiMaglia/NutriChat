@@ -136,7 +136,11 @@ Respuestas: `{ success, message, data }`. Todo menos `/auth/login` lleva `Author
 
 ## Pendiente / ideas
 
+- **A revisar: con qué IA reconocer la foto del plato.** La idea es arrancar con recursos gratis y después ver opciones pagas. Hoy el código usa Gemini (`api/controllers/VisionController.php`) y la foto no anda hasta poner una clave en `nutrichat-config.php`. Opciones relevadas en diciembre de 2026 (los límites cambian seguido, confirmarlos antes de elegir):
+  - **Gemini, plan gratis**: clave de Google AI Studio sin tarjeta. No hay que tocar código. Reconocer fotos entra en el plan gratis (generar imágenes no). Google no publica un límite fijo: se ve en AI Studio. Contra: en el plan gratis Google puede usar las fotos para entrenar sus modelos.
+  - **Groq**: gratis y sin tarjeta, con un modelo de visión (Qwen) de unas 250 consultas por día. Muy rápido. Hay que adaptar el código.
+  - **OpenRouter**: modelos gratis que entienden imágenes (Gemma, Mistral Small), unas 50 consultas por día. Hay que adaptar el código.
+  - **Pago** (más adelante): Gemini pago, centavos por foto y sin usar las fotos para entrenar.
+  - Para gastar poco ya hay un tope de 5 fotos por persona por día, que el admin cambia por usuario, y la foto viaja achicada (~150 KB).
 - **El "Chat" de NutriChat**: un asistente que conteste con tus datos ("¿qué ceno para llegar a la proteína?"). Iría por la API en PHP, como la foto.
 - Olvidé mi contraseña (necesita configurar mail) y entrar con Google.
-- Pantalla de admin para aprobar los alimentos que cargan los usuarios (la API ya lo tiene).
-- Traer el catálogo exacto de producción de ACTIVA2: exportar `categorias_alimento` y `alimentos` desde phpMyAdmin y usar ese archivo en lugar de `db/02_alimentos.sql`.
