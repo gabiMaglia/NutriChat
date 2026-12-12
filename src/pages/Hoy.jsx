@@ -79,7 +79,7 @@ export default function Hoy() {
   const pct = metas.calorias_meta > 0 ? Math.round((tot.cal / metas.calorias_meta) * 100) : 0
   const calColor = tot.cal > metas.calorias_meta * 1.05
     ? 'var(--negative)'
-    : 'linear-gradient(90deg, var(--accent), var(--primary))'
+    : 'linear-gradient(90deg, #E8965A, #D4A848 45%, #9FE0BC)'
   const litros = (ml) => (ml / 1000).toLocaleString('es-AR', { maximumFractionDigits: 2 })
 
   return (
@@ -95,7 +95,7 @@ export default function Hoy() {
         </div>
       </header>
 
-      <section className="tarjeta resumen">
+      <section className="tarjeta resumen hero">
         <div className="resumen-top">
           <div>
             <span className="etiqueta">Consumidas</span>
@@ -114,9 +114,9 @@ export default function Hoy() {
       </section>
 
       <section className="macros">
-        <div className="stat"><Macro label="Proteína" valor={tot.prot} meta={metas.proteinas_g} color="var(--prot)" /></div>
-        <div className="stat"><Macro label="Carbos" valor={tot.carb} meta={metas.carbohidratos_g} color="var(--carb)" /></div>
-        <div className="stat"><Macro label="Grasas" valor={tot.gras} meta={metas.grasas_g} color="var(--gras)" /></div>
+        <div className="stat tenida" style={{ '--tinte': 'var(--prot)' }}><Macro label="Proteína" valor={tot.prot} meta={metas.proteinas_g} color="var(--prot)" /></div>
+        <div className="stat tenida" style={{ '--tinte': 'var(--carb)' }}><Macro label="Carbos" valor={tot.carb} meta={metas.carbohidratos_g} color="var(--carb)" /></div>
+        <div className="stat tenida" style={{ '--tinte': 'var(--gras)' }}><Macro label="Grasas" valor={tot.gras} meta={metas.grasas_g} color="var(--gras)" /></div>
       </section>
 
       <section className="tarjeta agua">
@@ -136,7 +136,7 @@ export default function Hoy() {
         const comida = comidas.find(c => c.tipo === etapa.tipo)
         const t = totalesDe(comida?.alimentos)
         return (
-          <section className="tarjeta etapa" key={etapa.tipo}>
+          <section className="tarjeta etapa" key={etapa.tipo} style={{ '--tinte': etapa.color }}>
             <div className="etapa-cabecera">
               <IconoTenido icono={etapa.icono} color={etapa.color} />
               <div className="etapa-titulo">

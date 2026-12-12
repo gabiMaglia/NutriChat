@@ -347,3 +347,104 @@ h3 { font-size: 17px; line-height: 23px; font-weight: 700; letter-spacing: -0.2p
 .toast { position: fixed; left: 50%; bottom: calc(100px + var(--safe-bottom)); transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 12px 18px; border-radius: 999px; font-size: 14px; font-weight: 600; z-index: 100; box-shadow: var(--e3); max-width: 90vw; animation: aparecer .2s ease; }
 .toast.error { background: var(--error); color: #fff; }
 .girando { animation: girar 1s linear infinite; }
+
+/* ============================================================
+   Capa artística: acuarela de color sobre la base aero.
+   Paleta de categorías de spendApp: durazno, oro, lavanda, menta, cielo.
+   ============================================================ */
+:root {
+  --c-durazno: #E8965A; --c-oro: #D4A848; --c-lavanda: #8B7CC4;
+  --c-menta: #4DAA9E; --c-cielo: #4D9FD6; --c-rosa: #D45E72;
+  --acuarela-a: .22; --acuarela-b: .16;
+  --hero-1: #1B2A3D; --hero-2: #2F4763;
+  --grad-primario: linear-gradient(135deg, #2F4763 0%, #4A4F86 100%);
+}
+@media (prefers-color-scheme: dark) {
+  :root { --acuarela-a: .14; --acuarela-b: .10; --hero-1: #1A1B26; --hero-2: #26304A; --grad-primario: linear-gradient(135deg, #A9BCD2 0%, #C3B8E6 100%); }
+}
+
+/* Fondo: manchas de acuarela fijas */
+body {
+  background:
+    radial-gradient(42rem 30rem at -10% -5%, color-mix(in srgb, var(--c-durazno) calc(var(--acuarela-a) * 100%), transparent), transparent 70%),
+    radial-gradient(36rem 28rem at 115% 10%, color-mix(in srgb, var(--c-lavanda) calc(var(--acuarela-a) * 100%), transparent), transparent 70%),
+    radial-gradient(40rem 32rem at 50% 115%, color-mix(in srgb, var(--c-menta) calc(var(--acuarela-b) * 100%), transparent), transparent 70%),
+    var(--bg);
+  background-attachment: fixed;
+}
+
+/* Cabecera: mármol con un velo de color */
+.cabecera.marmol, .auth-marca.marmol {
+  background-image:
+    radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--c-durazno) 22%, transparent), transparent 55%),
+    radial-gradient(120% 140% at 100% 100%, color-mix(in srgb, var(--c-lavanda) 22%, transparent), transparent 55%),
+    linear-gradient(var(--marmol-velo), var(--marmol-velo)), var(--marmol);
+}
+.cabecera h1, .auth-marca h1 {
+  background: linear-gradient(100deg, var(--text) 0%, var(--text) 45%, var(--primary) 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+
+/* Tarjeta principal: noche con brillos de color y mármol fundido */
+.hero {
+  position: relative; overflow: hidden; color: #F3F1EC;
+  background:
+    radial-gradient(70% 90% at 100% 0%, color-mix(in srgb, var(--c-lavanda) 55%, transparent), transparent 60%),
+    radial-gradient(60% 80% at 0% 100%, color-mix(in srgb, var(--c-durazno) 45%, transparent), transparent 60%),
+    radial-gradient(50% 60% at 60% 120%, color-mix(in srgb, var(--c-menta) 40%, transparent), transparent 70%),
+    linear-gradient(160deg, var(--hero-1), var(--hero-2));
+  box-shadow: var(--e3);
+}
+.hero::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: url('/marmol-oscuro.jpg') center / cover; mix-blend-mode: soft-light; opacity: .55;
+}
+.hero > * { position: relative; z-index: 1; }
+.hero .etiqueta { color: rgba(243, 241, 236, .62); }
+.hero .resumen-pie { color: rgba(243, 241, 236, .78); }
+.hero .positivo { color: #9FE0BC; }
+.hero .negativo { color: #FFB38A; }
+.hero .barra { background: rgba(255, 255, 255, .14); }
+.hero .chip-patron { background: rgba(255, 255, 255, .14); color: #F3F1EC !important; backdrop-filter: blur(6px); }
+
+/* Nutrientes: cada tarjeta teñida con su color */
+.stat.tenida {
+  background:
+    radial-gradient(120% 120% at 100% 0%, color-mix(in srgb, var(--tinte) 20%, transparent), transparent 65%),
+    var(--surface);
+  border: 1px solid color-mix(in srgb, var(--tinte) 18%, transparent);
+}
+.stat.tenida .etiqueta { color: color-mix(in srgb, var(--tinte) 70%, var(--text-2)); }
+
+/* Agua: ola celeste */
+.agua {
+  background:
+    radial-gradient(90% 140% at 0% 50%, color-mix(in srgb, var(--c-cielo) 16%, transparent), transparent 60%),
+    var(--surface);
+}
+
+/* Comidas: ícono en degradé y un hilo de color al costado */
+.icono-etapa, .ia-icono { background-image: linear-gradient(140deg, rgba(255,255,255,.35), transparent 60%); }
+.etapa { position: relative; }
+.etapa::before {
+  content: ''; position: absolute; left: 0; top: 18px; bottom: 18px; width: 4px; border-radius: 0 4px 4px 0;
+  background: var(--tinte, transparent); opacity: .85;
+}
+.etapa .etapa-cabecera { background: linear-gradient(90deg, color-mix(in srgb, var(--tinte, transparent) 9%, transparent), transparent 70%); }
+
+/* Botones principales en degradé */
+.btn-primario, .btn-agregar { background: var(--grad-primario); }
+.paso-punto.hecho { background: linear-gradient(90deg, var(--c-durazno), var(--c-lavanda)); }
+
+/* Barra inferior: el activo con un punto de color */
+.nav-item { position: relative; }
+.nav-item.activo::after {
+  content: ''; position: absolute; bottom: -2px; width: 18px; height: 3px; border-radius: 3px;
+  background: linear-gradient(90deg, var(--c-durazno), var(--c-lavanda));
+}
+
+/* Resumen: distribución con brillo */
+.distribucion > div { background-image: linear-gradient(180deg, rgba(255,255,255,.18), transparent) !important; }
+.conclusion.bien { background: linear-gradient(135deg, var(--positive-soft), color-mix(in srgb, var(--c-menta) 12%, var(--surface))); }
+.conclusion.ojo { background: linear-gradient(135deg, var(--negative-soft), color-mix(in srgb, var(--c-oro) 14%, var(--surface))); }
+.avatar { background: linear-gradient(135deg, var(--c-durazno), var(--c-lavanda)); color: #fff; }

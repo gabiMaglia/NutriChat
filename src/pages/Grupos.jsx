@@ -29,7 +29,7 @@ export default function Grupos() {
           const kcal = g.alimentos.reduce((s, a) => s + a.calorias * a.cantidad_g / 100, 0)
           const e = g.etapa ? etapa(g.etapa) : null
           return (
-            <section className="tarjeta etapa" key={g.id}>
+            <section className="tarjeta etapa" key={g.id} style={{ '--tinte': e?.color || '#D4A848' }}>
               <div className="etapa-cabecera">
                 <IconoTenido icono={e?.icono || Star} color={e?.color || '#D4A848'} />
                 <div className="etapa-titulo"><b>{g.nombre}</b><small>{e ? e.label + ' · ' : ''}{num(kcal)} kcal</small></div>

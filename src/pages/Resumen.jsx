@@ -47,8 +47,8 @@ function Contenido({ r }) {
     )}
 
     <div className="grilla-2">
-      <div className="stat"><span className="etiqueta">Promedio</span><span className="cifra">{num(p.calorias)} <small>kcal</small></span></div>
-      <div className="stat"><span className="etiqueta">Días anotados</span><span className="cifra">{r.dias_con_registro}<small> / {r.dias_periodo}</small></span></div>
+      <div className="stat tenida" style={{ '--tinte': 'var(--c-durazno)' }}><span className="etiqueta">Promedio</span><span className="cifra">{num(p.calorias)} <small>kcal</small></span></div>
+      <div className="stat tenida" style={{ '--tinte': 'var(--c-lavanda)' }}><span className="etiqueta">Días anotados</span><span className="cifra">{r.dias_con_registro}<small> / {r.dias_periodo}</small></span></div>
     </div>
 
     <section className="tarjeta">
