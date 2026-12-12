@@ -3,7 +3,7 @@
 // NutriChat — sesión
 // ============================================================
 // El token es un JWT con sub (id de usuario), email, nombre y rol_id.
-// Roles: 1 = admin (administra el catálogo), 3 = usuario.
+// Roles: 1 = admin (crea usuarios y administra el catálogo), 3 = usuario.
 
 function requireAuth(): array {
     $headers = function_exists('getallheaders') ? getallheaders() : [];
@@ -16,6 +16,15 @@ function requireAuth(): array {
 
     $payload = jwtDecode(substr($auth, 7));
     if (!$payload) sendError('Token inválido o expirado', 401);
+
+    // El rol y si la cuenta sigue activa se leen de la base en cada pedido:
+    // así quitar un admin o desactivar a alguien vale al instante, sin
+    // esperar a que venza su sesión.
+    $st = getDB()->prepare("SELECT rol_id, activo FROM usuarios WHERE id = ?");
+    $st->execute([(int)($payload['sub'] ?? 0)]);
+    $u = $st->fetch();
+    if (!$u || !$u['activo']) sendError('Cuenta desactivada', 401);
+    $payload['rol_id'] = (int)$u['rol_id'];
 
     return $payload;
 }

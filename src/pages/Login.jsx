@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import { useAuth } from '../context/Auth'
 
 export default function Login() {
@@ -38,7 +37,7 @@ export default function Login() {
         <button className="btn btn-primario" disabled={enviando}>{enviando ? 'Entrando…' : 'Entrar'}</button>
       </form>
 
-      <p className="auth-alt">¿No tenés cuenta? <Link to="/crear-cuenta">Creala gratis</Link></p>
+      <p className="auth-alt">¿No tenés cuenta? Pedísela a quien te invitó a NutriChat.</p>
     </div>
   )
 }

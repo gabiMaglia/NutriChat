@@ -72,6 +72,10 @@ if (!$ya && $_SERVER['REQUEST_METHOD'] === 'POST') {
                     correr_sql($pdo, '01_estructura.sql');
                     correr_sql($pdo, '02_alimentos.sql');
                     migraciones_marcar_todas($pdo);   // la estructura ya trae todo
+                    // …menos los datos iniciales (cuentas, etc.): esos se corren igual.
+                    foreach (migraciones_archivos() as $f) {
+                        if (str_ends_with($f, '_datos.sql')) correr_sql($pdo, "migraciones/$f");
+                    }
                     $pdo->prepare("INSERT INTO usuarios (nombre, email, password_hash, rol_id) VALUES (?,?,?,1)")
                         ->execute([mb_substr($nombre, 0, 100), $email, password_hash($clave, PASSWORD_BCRYPT)]);
                 } catch (PDOException $e) {

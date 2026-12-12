@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS `roles` (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 INSERT IGNORE INTO `roles` (`id`, `nombre`, `descripcion`) VALUES
-  (1, 'admin',   'Administra el catálogo de alimentos'),
+  (1, 'admin',   'Crea usuarios y administra el catálogo'),
   (3, 'usuario', 'Registra su alimentación');
 
 CREATE TABLE IF NOT EXISTS `usuarios` (
@@ -32,6 +32,8 @@ CREATE TABLE IF NOT EXISTS `usuarios` (
   `password_hash` varchar(255) DEFAULT NULL,
   `rol_id`        tinyint(3) UNSIGNED NOT NULL DEFAULT 3,
   `activo`        tinyint(1) NOT NULL DEFAULT 1,
+  `cambiar_clave` tinyint(1) NOT NULL DEFAULT 0,               -- clave inicial puesta por un admin
+  `bienvenida`    text DEFAULT NULL,                           -- mensaje del admin, se muestra una vez
   `plan`          varchar(20) NOT NULL DEFAULT 'libre',      -- libre | pago (límite de fotos)
   `fotos_por_dia` smallint(5) UNSIGNED DEFAULT NULL,          -- excepción por persona
   `ultimo_login`  datetime DEFAULT NULL,

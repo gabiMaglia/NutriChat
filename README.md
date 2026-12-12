@@ -10,6 +10,8 @@ Sale del sistema de nutrición de **ACTIVA2**: el mismo registro de comidas, la 
 
 > **Para Gaby, de Jehiel:** ¡Hola Gaby! Te mando un saludo grande 👋. Retomamos NutriChat con otra idea: ahora es la app de nutrición, armada con lo que ya teníamos andando en ACTIVA2 pero en React, como lo venías haciendo vos. Cuando lo veas, activá de nuevo y seguimos. Podemos dejarnos mensajes acá abajo. =)
 
+> **De Jehiel, otra más:** ya está andando en https://nutrichat.harmonyloopart.com y tenés usuario de admin (`gaby@harmonyloopart.com`). La clave te la paso por WhatsApp; al entrar te pide cambiarla y te espera un mensaje con dónde está todo.
+
 _(Para contestar, agregá tu mensaje debajo de este y hacé commit.)_
 
 ---
@@ -31,7 +33,8 @@ _(Para contestar, agregá tu mensaje debajo de este y hacé commit.)_
 - **Buscador de alimentos**: 558 alimentos argentinos con macros y micronutrientes. Muestra lo que más cargás en esa comida, con la cantidad que usás siempre. Cantidades en gramos o en unidades (1 huevo, 1 rodaja…). Se arma un plato con varios alimentos y se guarda junto. Si un alimento no está, lo cargás vos (queda privado hasta que el admin lo aprueba).
 - **Grupos**: cuando repetís la misma comida 3 veces, la app ofrece guardarla y después la cargás de un toque.
 - **Resumen** de 7 días o del mes: promedio, días en meta, gráfico, distribución de macros, conclusión con recomendaciones y calidad (ultraprocesados, grasas saturadas, azúcar, fibra, sodio).
-- **Perfil**: datos, objetivo, metas automáticas o a mano, historial de peso, instalar la app.
+- **Perfil**: datos, objetivo, metas automáticas o a mano, historial de peso, cambiar la clave, instalar la app.
+- **Usuarios** (solo admins): no hay registro público. Los admins crean cada cuenta con una clave inicial (la app la genera y arma el mensaje para mandarla), que la persona cambia al entrar; pueden dejarle un mensaje de bienvenida, hacer o quitar admins, darle una clave nueva y desactivar cuentas.
 - **Foto del plato** (si se configura la clave de Gemini): detecta los alimentos y los pone en el plato para corregir.
 
 ## Estructura
@@ -99,13 +102,14 @@ Para hacerte admin (aprobar alimentos que cargan los usuarios): en phpMyAdmin, `
 
 ## API
 
-Respuestas: `{ success, message, data }`. Todo menos `/auth/*` lleva `Authorization: Bearer <token>`.
+Respuestas: `{ success, message, data }`. Todo menos `/auth/login` lleva `Authorization: Bearer <token>`.
 
 | Método y ruta | Qué hace |
 |---|---|
-| `POST /auth/register` | crea la cuenta (acepta datos y objetivo, y calcula metas) |
 | `POST /auth/login` | entra (con freno a intentos fallidos) |
 | `GET/PUT /perfil` · `GET /perfil/peso` | datos, objetivo y metas · historial de peso |
+| `PUT /perfil/clave` · `PUT /perfil/bienvenida` | cambiar la clave · marcar leída la bienvenida |
+| `GET/POST /admin/usuarios` · `PUT /admin/usuarios/{id}` | (admins) lista y alta de cuentas · admin, activa, clave nueva |
 | `GET /alimentos?q=` · `GET /alimentos/{id}` · `POST /alimentos` | buscar · ver · cargar uno propio |
 | `GET /categorias` | categorías del catálogo |
 | `GET /registro?fecha=` · `POST /registro` | el día · sumar comida o agua |

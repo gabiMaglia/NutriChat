@@ -2,12 +2,11 @@
 // ============================================================
 // NutriChat — AuthController
 // POST /api/auth/login
-// POST /api/auth/register
+// POST /api/auth/register   (cerrado: las cuentas las crean los admins)
 // ============================================================
 // El login es el de ACTIVA2 (con el freno a la fuerza bruta por email y por
-// IP). El registro, además de la cuenta, puede recibir los datos de la
-// persona y su objetivo: así sale de la pantalla de alta con las metas ya
-// calculadas.
+// IP). No hay registro público: las cuentas las crean los admins y la
+// persona completa sus datos la primera vez que entra.
 //
 // Pendiente respecto de ACTIVA2: "olvidé mi contraseña" (necesita mail) y
 // entrar con Google.
@@ -49,42 +48,16 @@ class AuthController {
         sendSuccess($this->sesion($user), 'Login exitoso');
     }
 
+    /** El registro público está cerrado: las cuentas las crean los admins (AdminController). */
     public function register(): void {
-        $body   = getBody();
-        $nombre = trim((string)($body['nombre'] ?? ''));
-        $email  = strtolower(trim((string)($body['email'] ?? '')));
-        $pass   = (string)($body['password'] ?? '');
+        sendError('Las cuentas las crea un administrador. Pedile la tuya a quien te invitó.', 403);
+    }
 
-        $errors = [];
-        if (!$nombre) $errors[] = 'El nombre es requerido';
-        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) $errors[] = 'Email inválido';
-        if (strlen($pass) < 8) $errors[] = 'La contraseña debe tener al menos 8 caracteres';
-        if ($errors) sendError(implode('. ', $errors), 422, $errors);
-
-        $db = getDB();
-        $check = $db->prepare("SELECT id FROM usuarios WHERE email = ?");
-        $check->execute([$email]);
-        if ($check->fetch()) sendError('Ese email ya tiene una cuenta', 409);
-
-        $db->beginTransaction();
-        try {
-            $db->prepare("INSERT INTO usuarios (nombre, email, password_hash, rol_id) VALUES (?,?,?,3)")
-               ->execute([mb_substr($nombre, 0, 100), $email, password_hash($pass, PASSWORD_BCRYPT)]);
-            $uid = (int)$db->lastInsertId();
-
-            // Datos de la persona y objetivo, si vinieron en el alta.
-            $datos = array_intersect_key($body, array_flip([...PerfilController::CAMPOS_PERFIL, 'objetivo']));
-            if ($datos) PerfilController::guardar($db, $uid, $datos);
-
-            $db->commit();
-        } catch (Throwable $e) {
-            $db->rollBack();
-            throw $e;
-        }
-
-        sendSuccess($this->sesion([
-            'id' => $uid, 'nombre' => $nombre, 'email' => $email, 'rol' => 'usuario', 'rol_id' => 3,
-        ]), 'Cuenta creada', 201);
+    /** Alta de una cuenta (lo usa AdminController). Devuelve el id nuevo. */
+    public static function crearCuenta(PDO $db, string $nombre, string $email, string $pass, bool $admin, bool $cambiarClave, ?string $bienvenida = null): int {
+        $db->prepare("INSERT INTO usuarios (nombre, email, password_hash, rol_id, cambiar_clave, bienvenida) VALUES (?,?,?,?,?,?)")
+           ->execute([mb_substr($nombre, 0, 100), $email, password_hash($pass, PASSWORD_BCRYPT), $admin ? 1 : 3, $cambiarClave ? 1 : 0, $bienvenida ?: null]);
+        return (int)$db->lastInsertId();
     }
 
     private function sesion(array $u): array {

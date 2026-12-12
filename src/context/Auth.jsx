@@ -34,14 +34,8 @@ export function AuthProvider({ children }) {
     return recargarPerfil()
   }
 
-  const crearCuenta = async (datos) => {
-    const r = await api.registro(datos)
-    sesion.guardar(r.token)
-    return recargarPerfil()
-  }
-
   return (
-    <AuthCtx.Provider value={{ perfil, cargando, logueado: !!perfil, entrar, crearCuenta, salir, recargarPerfil, setPerfil }}>
+    <AuthCtx.Provider value={{ perfil, cargando, logueado: !!perfil, esAdmin: Number(perfil?.rol_id) === 1, entrar, salir, recargarPerfil, setPerfil }}>
       {children}
     </AuthCtx.Provider>
   )

@@ -500,3 +500,25 @@ body {
   .etapa:has(.con-imagen):not(.actual) { box-shadow: var(--e2), 0 10px 28px -12px color-mix(in srgb, var(--tinte) 55%, transparent); }
   .ahora { background: rgba(255, 255, 255, .16); color: #fff; }
 }
+
+/* ── Usuarios (panel de admin) y bienvenida ── */
+.campo textarea { width: 100%; background: var(--surface); border: 1px solid var(--hair); border-radius: var(--r-chip); padding: 12px 14px; font: inherit; font-size: 15px; color: var(--text); resize: vertical; outline: none; box-shadow: var(--e1); }
+.campo textarea:focus { border-color: var(--accent); }
+.avatar.chico { width: 40px; height: 40px; font-size: 16px; flex-shrink: 0; }
+.chips-usuario { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.chip-mini { display: inline-block; font-size: 10.5px; font-weight: 600; letter-spacing: .3px; padding: 2px 8px; border-radius: 999px; background: var(--surface-sunken); color: var(--text-2); margin-left: 6px; vertical-align: 1px; }
+.chips-usuario .chip-mini { margin-left: 0; }
+.chip-mini.admin { background: color-mix(in srgb, var(--c-lavanda) 18%, transparent); color: color-mix(in srgb, var(--c-lavanda) 75%, var(--text)); }
+.chip-mini.apagado { background: var(--negative-soft); color: var(--negative); }
+.item-alimento.apagado { opacity: .55; }
+.opcion.grande b { display: inline-flex; align-items: center; gap: 6px; }
+.aviso-clave { white-space: pre-wrap; font-family: ui-monospace, Menlo, monospace; font-size: 14px; line-height: 1.5; background: var(--surface); border-radius: var(--r-row); padding: 14px 16px; box-shadow: var(--e1); user-select: all; }
+.bienvenida {
+  background:
+    radial-gradient(120% 120% at 0% 0%, color-mix(in srgb, var(--c-durazno) 20%, transparent), transparent 60%),
+    radial-gradient(120% 120% at 100% 100%, color-mix(in srgb, var(--c-lavanda) 20%, transparent), transparent 60%),
+    var(--surface);
+  display: flex; flex-direction: column; gap: 12px;
+}
+.bienvenida-titulo { display: flex; align-items: center; gap: 8px; color: var(--primary); }
+.bienvenida p { white-space: pre-line; font-size: 15px; line-height: 1.5; }

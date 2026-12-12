@@ -3,7 +3,7 @@ import { useAuth } from '../context/Auth'
 import { api } from '../lib/api'
 import { ETAPAS, PATRONES, clasificarPatron, etapa as etapaDe, metasDe, momentoDelDia, totalesDe } from '../lib/nutricion'
 import { fechaLarga, hoyStr, num, sumarDias } from '../lib/fechas'
-import { ChevronLeft, ChevronRight, Droplet, Minus, Plus, Star, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Droplet, Mail, Minus, Plus, Star, X } from 'lucide-react'
 import { Barra, IconoTenido, Macro, Modal, toast } from '../components/ui'
 import Buscador from '../components/Buscador'
 
@@ -11,7 +11,7 @@ const PRINCIPALES = ['desayuno', 'almuerzo', 'merienda', 'cena']
 const CLAVE_EXTRAS = 'nutrichat_etapas_extra'
 
 export default function Hoy() {
-  const { perfil } = useAuth()
+  const { perfil, setPerfil } = useAuth()
   const metas = metasDe(perfil?.objetivo_activo)
   const [fecha, setFecha] = useState(hoyStr())
   const [dia, setDia] = useState(undefined)            // undefined = cargando, null = día vacío
@@ -97,6 +97,17 @@ export default function Hoy() {
           <button className="btn-icono" onClick={() => setFecha(sumarDias(fecha, 1))} disabled={fecha >= hoyStr()} aria-label="Día siguiente"><ChevronRight size={22} /></button>
         </div>
       </header>
+
+      {perfil.bienvenida && (
+        <section className="tarjeta bienvenida">
+          <div className="bienvenida-titulo"><Mail size={18} /> <span className="etiqueta">Un mensaje para vos</span></div>
+          <p>{perfil.bienvenida}</p>
+          <button className="btn btn-primario ancho" onClick={() => {
+            setPerfil({ ...perfil, bienvenida: null })
+            api.bienvenidaLeida().catch(() => {})
+          }}>¡Gracias, a empezar!</button>
+        </section>
+      )}
 
       <section className="tarjeta resumen hero" style={{ '--momento': `url(${momento.imagen})`, '--tinte': momento.color }}>
         <div className="resumen-top">

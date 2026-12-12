@@ -7,7 +7,7 @@
 //   { success: false, message, errors? }
 //
 // Públicas:   POST /auth/login · POST /auth/register
-// Con sesión: /perfil · /alimentos · /categorias · /registro · /combos · /nutricion
+// Con sesión: /perfil · /admin (solo admins) · /alimentos · /categorias · /registro · /combos · /nutricion
 // ============================================================
 
 error_reporting(0);
@@ -39,6 +39,7 @@ require_once __DIR__ . '/controllers/PerfilController.php';
 require_once __DIR__ . '/controllers/AlimentosController.php';
 require_once __DIR__ . '/controllers/NutricionController.php';
 require_once __DIR__ . '/controllers/VisionController.php';
+require_once __DIR__ . '/controllers/AdminController.php';
 
 // Sin configuración todavía: la app manda a la persona al asistente.
 if (!NUTRICHAT_INSTALADO) {
@@ -86,11 +87,23 @@ switch ($resource) {
         if ($method === 'GET' && $s1 === 'peso')  $ctrl->historialPeso();
         elseif ($method === 'GET' && !$s1)        $ctrl->show();
         elseif ($method === 'PUT' && !$s1)        $ctrl->update();
+        elseif ($method === 'PUT' && $s1 === 'clave') $ctrl->cambiarClave();
+        elseif ($method === 'PUT' && $s1 === 'bienvenida') $ctrl->bienvenidaLeida();
         else $noEncontrada();
         break;
 
     case 'categorias':
         if ($method === 'GET') (new CategoriasController($user))->index();
+        else $noEncontrada();
+        break;
+
+    case 'admin':
+        requireAdmin($user);
+        $ctrl = new AdminController($user);
+        if ($s1 !== 'usuarios') $noEncontrada();
+        if ($method === 'GET' && !$s2 && !$id)       $ctrl->usuarios();
+        elseif ($method === 'POST' && !$s2)          $ctrl->crear();
+        elseif ($method === 'PUT' && ctype_digit((string)$s2)) $ctrl->editar((int)$s2);
         else $noEncontrada();
         break;
 

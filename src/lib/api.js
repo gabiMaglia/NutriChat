@@ -54,11 +54,17 @@ const qs   = (o)    => new URLSearchParams(Object.entries(o).filter(([, v]) => v
 export const api = {
   salud:    ()                => get('/').then(r => r.data),
   login:    (email, password) => post('/auth/login', { email, password }).then(r => r.data),
-  registro: (datos)           => post('/auth/register', datos).then(r => r.data),
 
   perfil:        ()      => get('/perfil').then(r => r.data),
   guardarPerfil: (datos) => put('/perfil', datos).then(r => r.data),
   historialPeso: ()      => get('/perfil/peso').then(r => r.data),
+  cambiarClave:  (nueva, actual) => put('/perfil/clave', { nueva, actual }).then(r => r.data),
+  bienvenidaLeida: () => put('/perfil/bienvenida'),
+
+  // Solo admins
+  usuarios:       ()          => get('/admin/usuarios').then(r => r.data),
+  crearUsuario:   (datos)     => post('/admin/usuarios', datos).then(r => r.data),
+  editarUsuario:  (id, datos) => put(`/admin/usuarios/${id}`, datos).then(r => r.data),
 
   categorias: () => get('/categorias').then(r => r.data),
   alimentos:  (q, extra = {}) => get('/alimentos?' + qs({ q, per_page: 30, ...extra })),

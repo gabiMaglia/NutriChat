@@ -35,6 +35,32 @@ class PerfilController {
         sendSuccess(self::leer($db, $this->uid()), 'Perfil actualizado');
     }
 
+    /** PUT /perfil/bienvenida — ya leyó el mensaje de bienvenida: no se muestra más. */
+    public function bienvenidaLeida(): void {
+        getDB()->prepare("UPDATE usuarios SET bienvenida = NULL WHERE id = ?")->execute([$this->uid()]);
+        sendSuccess(null, 'Listo');
+    }
+
+    /** PUT /perfil/clave — { actual, nueva }. Con clave inicial no pide la actual. */
+    public function cambiarClave(): void {
+        $b = getBody();
+        $nueva = (string)($b['nueva'] ?? '');
+        if (strlen($nueva) < 8) sendError('La clave nueva debe tener al menos 8 caracteres', 422);
+
+        $db = getDB();
+        $st = $db->prepare("SELECT password_hash, cambiar_clave FROM usuarios WHERE id = ?");
+        $st->execute([$this->uid()]);
+        $u = $st->fetch();
+        if (!$u['cambiar_clave'] && !password_verify((string)($b['actual'] ?? ''), (string)$u['password_hash'])) {
+            sendError('La clave actual no es correcta', 422);
+        }
+        if (password_verify($nueva, (string)$u['password_hash'])) sendError('Elegí una clave distinta de la anterior', 422);
+
+        $db->prepare("UPDATE usuarios SET password_hash = ?, cambiar_clave = 0 WHERE id = ?")
+           ->execute([password_hash($nueva, PASSWORD_BCRYPT), $this->uid()]);
+        sendSuccess(self::leer($db, $this->uid()), 'Clave cambiada');
+    }
+
     public function historialPeso(): void {
         $st = getDB()->prepare("
             SELECT fecha, peso_kg, grasa_pct FROM historial_medidas
@@ -49,7 +75,7 @@ class PerfilController {
 
     public static function leer(PDO $db, int $uid): array {
         $u = $db->prepare("
-            SELECT u.id, u.nombre, u.email, u.created_at, u.rol_id, r.nombre AS rol
+            SELECT u.id, u.nombre, u.email, u.created_at, u.rol_id, r.nombre AS rol, u.cambiar_clave, u.bienvenida
             FROM usuarios u JOIN roles r ON r.id = u.rol_id WHERE u.id = ?
         ");
         $u->execute([$uid]);
@@ -59,6 +85,7 @@ class PerfilController {
         $p = $db->prepare("SELECT * FROM perfiles_fisicos WHERE usuario_id = ?");
         $p->execute([$uid]);
         $user['perfil_fisico'] = $p->fetch() ?: null;
+        $user['cambiar_clave'] = (bool)$user['cambiar_clave'];
 
         $o = $db->prepare("SELECT * FROM objetivos_usuario WHERE usuario_id = ? AND activo = 1 LIMIT 1");
         $o->execute([$uid]);

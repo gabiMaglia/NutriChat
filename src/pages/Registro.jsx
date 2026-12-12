@@ -1,21 +1,19 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { useAuth } from '../context/Auth'
 import { api } from '../lib/api'
 import { ACTIVIDADES, OBJETIVOS, calcularMetas } from '../lib/metas'
 import { num } from '../lib/fechas'
 
-// Alta en pasos: cuenta → datos → actividad → objetivo → metas.
-// Con soloDatos (cuenta ya creada pero sin datos) arranca en "datos".
-export default function Registro({ soloDatos = false }) {
-  const { crearCuenta, recargarPerfil, perfil, salir } = useAuth()
-  const pasos = soloDatos ? ['datos', 'actividad', 'objetivo', 'metas'] : ['cuenta', 'datos', 'actividad', 'objetivo', 'metas']
+// Primera entrada: datos → actividad → objetivo → metas.
+// La cuenta ya la creó un admin; acá la persona completa lo suyo.
+export default function Registro() {
+  const { recargarPerfil, perfil, salir } = useAuth()
+  const pasos = ['datos', 'actividad', 'objetivo', 'metas']
   const [i, setI] = useState(0)
   const paso = pasos[i]
 
   const pf = perfil?.perfil_fisico
   const [d, setD] = useState({
-    nombre: '', email: '', password: '',
     sexo_biologico: pf?.sexo_biologico || '',
     fecha_nacimiento: pf?.fecha_nacimiento || '',
     altura_cm: pf?.altura_cm ? Number(pf.altura_cm) : '',
@@ -30,7 +28,6 @@ export default function Registro({ soloDatos = false }) {
   const metas = useMemo(() => calcularMetas(d, d.objetivo), [d])
 
   const valido = {
-    cuenta: d.nombre.trim() && /\S+@\S+\.\S+/.test(d.email) && d.password.length >= 8,
     datos: d.sexo_biologico && d.fecha_nacimiento && d.altura_cm > 0 && d.peso_kg > 0,
     actividad: !!d.nivel_actividad,
     objetivo: !!d.objetivo,
@@ -49,16 +46,11 @@ export default function Registro({ soloDatos = false }) {
     }
     setEnviando(true)
     try {
-      if (soloDatos) {
-        await api.guardarPerfil({ ...datos, recalcular_metas: true })
-        await recargarPerfil()
-      } else {
-        await crearCuenta({ nombre: d.nombre.trim(), email: d.email.trim(), password: d.password, ...datos })
-      }
+      await api.guardarPerfil({ ...datos, recalcular_metas: true })
+      await recargarPerfil()
     } catch (err) {
       setError(err.message)
       setEnviando(false)
-      if (err.status === 409 || err.status === 422) setI(0)
     }
   }
 
@@ -72,19 +64,8 @@ export default function Registro({ soloDatos = false }) {
       </div>
 
       <form className="tarjeta auth-form" onSubmit={siguiente}>
-        {paso === 'cuenta' && <>
-          <h2>Creá tu cuenta</h2>
-          <label className="campo"><span>Nombre</span>
-            <input value={d.nombre} onChange={set('nombre')} autoComplete="given-name" required /></label>
-          <label className="campo"><span>Email</span>
-            <input type="email" value={d.email} onChange={set('email')} autoComplete="email" required /></label>
-          <label className="campo"><span>Contraseña</span>
-            <input type="password" value={d.password} onChange={set('password')} autoComplete="new-password" minLength={8} required />
-            <small>Mínimo 8 caracteres</small></label>
-        </>}
-
         {paso === 'datos' && <>
-          <h2>{soloDatos ? `Hola ${perfil?.nombre}, ` : ''}contanos de vos</h2>
+          <h2>Hola {perfil?.nombre?.split(' ')[0]}, contanos de vos</h2>
           <p className="ayuda">Con esto calculamos cuánto necesitás comer.</p>
           <div className="campo"><span>Sexo biológico</span>
             <div className="opciones-fila">
@@ -153,9 +134,7 @@ export default function Registro({ soloDatos = false }) {
         </div>
       </form>
 
-      {soloDatos
-        ? <p className="auth-alt"><button className="link" onClick={salir}>Salir</button></p>
-        : <p className="auth-alt">¿Ya tenés cuenta? <Link to="/entrar">Entrá</Link></p>}
+      <p className="auth-alt"><button className="link" onClick={salir}>Salir</button></p>
     </div>
   )
 }

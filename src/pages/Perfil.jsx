@@ -3,14 +3,16 @@ import { useAuth } from '../context/Auth'
 import { api } from '../lib/api'
 import { ACTIVIDADES, OBJETIVOS, calcularMetas } from '../lib/metas'
 import { num } from '../lib/fechas'
-import { Download, LogOut, RotateCcw } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import { ChevronRight, Download, LogOut, RotateCcw, Users } from 'lucide-react'
 import { IconoTenido, toast } from '../components/ui'
 import { useInstalar } from '../lib/instalar'
+import CambiarClave from './CambiarClave'
 
 const numOrNull = (v) => (v === '' || v === null || v === undefined ? null : Number(v))
 
 export default function Perfil() {
-  const { perfil, setPerfil, salir } = useAuth()
+  const { perfil, setPerfil, salir, esAdmin } = useAuth()
   const pf = perfil.perfil_fisico || {}
   const ob = perfil.objetivo_activo || {}
   const instalar = useInstalar()
@@ -72,6 +74,14 @@ export default function Perfil() {
         <div className="avatar">{(d.nombre?.[0] || '?').toUpperCase()}</div>
         <div><h1>{perfil.nombre}</h1><div className="saludo">{perfil.email}</div></div>
       </header>
+
+      {esAdmin && (
+        <Link to="/admin" className="tarjeta instalar" style={{ textDecoration: 'none', color: 'inherit' }}>
+          <IconoTenido icono={Users} color="#8B7CC4" />
+          <span style={{ flex: 1 }}><b>Usuarios</b><small>Sos admin: creá cuentas y manejá quién entra.</small></span>
+          <ChevronRight size={20} color="var(--text-3)" />
+        </Link>
+      )}
 
       {instalar && (
         <button className="tarjeta instalar" onClick={instalar}>
@@ -137,6 +147,8 @@ export default function Perfil() {
           </div>
         </section>
       )}
+
+      <CambiarClave />
 
       <button className="btn btn-secundario ancho" onClick={salir}><LogOut size={18} /> Cerrar sesión</button>
     </div>
