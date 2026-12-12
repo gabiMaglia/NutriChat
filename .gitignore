@@ -26,3 +26,4 @@ dist-ssr
 # NutriChat
 api/config/secrets.php
 .env.local
+para-hostinger/
