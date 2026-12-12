@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../context/Auth'
 import { api } from '../lib/api'
-import { ETAPAS, PATRONES, clasificarPatron, metasDe, totalesDe } from '../lib/nutricion'
+import { ETAPAS, PATRONES, clasificarPatron, etapa as etapaDe, metasDe, momentoDelDia, totalesDe } from '../lib/nutricion'
 import { fechaLarga, hoyStr, num, sumarDias } from '../lib/fechas'
 import { ChevronLeft, ChevronRight, Droplet, Minus, Plus, Star, X } from 'lucide-react'
 import { Barra, IconoTenido, Macro, Modal, toast } from '../components/ui'
@@ -76,6 +76,9 @@ export default function Hoy() {
   }
 
   const pasado = tot.cal > metas.calorias_meta
+  // La tarjeta principal se viste con el banner del momento del día; en días pasados, la noche.
+  const esHoy = fecha === hoyStr()
+  const momento = etapaDe(esHoy ? momentoDelDia() : 'cena')
   const pct = metas.calorias_meta > 0 ? Math.round((tot.cal / metas.calorias_meta) * 100) : 0
   const calColor = tot.cal > metas.calorias_meta * 1.05
     ? 'var(--negative)'
@@ -95,7 +98,7 @@ export default function Hoy() {
         </div>
       </header>
 
-      <section className="tarjeta resumen hero">
+      <section className="tarjeta resumen hero" style={{ '--momento': `url(${momento.imagen})`, '--tinte': momento.color }}>
         <div className="resumen-top">
           <div>
             <span className="etiqueta">Consumidas</span>
@@ -136,12 +139,14 @@ export default function Hoy() {
         const comida = comidas.find(c => c.tipo === etapa.tipo)
         const t = totalesDe(comida?.alimentos)
         return (
-          <section className="tarjeta etapa" key={etapa.tipo} style={{ '--tinte': etapa.color }}>
+          <section className={'tarjeta etapa' + (esHoy && etapa.tipo === momento.tipo ? ' actual' : '')} key={etapa.tipo} style={{ '--tinte': etapa.color }}>
             <div className={'etapa-cabecera' + (etapa.imagen ? ' con-imagen' : '')}
               style={etapa.imagen ? { '--img': `url(${etapa.imagen})`, '--base': etapa.base } : undefined}>
-              {!etapa.imagen && <IconoTenido icono={etapa.icono} color={etapa.color} />}
+              {etapa.imagen
+                ? <span className="medallon" aria-hidden="true" />
+                : <IconoTenido icono={etapa.icono} color={etapa.color} />}
               <div className="etapa-titulo">
-                <b>{etapa.label}</b>
+                <b>{etapa.label}{esHoy && etapa.tipo === momento.tipo && <span className="ahora">Ahora</span>}</b>
                 <small>{comida ? `${num(t.cal)} kcal · P ${num(t.prot)} · C ${num(t.carb)} · G ${num(t.gras)}` : 'Sin registrar'}</small>
               </div>
               {grupos.length > 0 && <button className="btn-icono" title="Cargar un grupo" aria-label="Cargar un grupo" onClick={() => setElegirGrupo(etapa)}><Star size={19} /></button>}

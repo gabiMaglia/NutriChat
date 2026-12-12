@@ -12,6 +12,12 @@ export const ETAPAS = [
 ]
 export const etapa = (tipo) => ETAPAS.find(e => e.tipo === tipo) ?? { tipo, label: tipo, emoji: '🍽️', icono: Utensils, color: '#6E8BAA' }
 
+/** Comida que corresponde a la hora: 5-11 desayuno, 11-16 almuerzo, 16-20 merienda, el resto cena. */
+export function momentoDelDia(fecha = new Date()) {
+  const h = fecha.getHours()
+  return h >= 5 && h < 11 ? 'desayuno' : h >= 11 && h < 16 ? 'almuerzo' : h >= 16 && h < 20 ? 'merienda' : 'cena'
+}
+
 // Mismos umbrales que NutricionController::clasificar del servidor.
 export const PATRONES = {
   balanceado:    { label: 'Balanceado',     emoji: '⚖️', color: 'var(--positive)' },

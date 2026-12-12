@@ -32,7 +32,7 @@ export default function Grupos() {
             <section className="tarjeta etapa" key={g.id} style={{ '--tinte': e?.color || '#D4A848' }}>
               <div className={'etapa-cabecera' + (e?.imagen ? ' con-imagen' : '')}
                 style={e?.imagen ? { '--img': `url(${e.imagen})`, '--base': e.base } : undefined}>
-                {!e?.imagen && <IconoTenido icono={Star} color="#D4A848" />}
+                {e?.imagen ? <span className="medallon" aria-hidden="true" /> : <IconoTenido icono={Star} color="#D4A848" />}
                 <div className="etapa-titulo"><b>{g.nombre}</b><small>{e ? e.label + ' · ' : ''}{num(kcal)} kcal</small></div>
                 <button className="btn-icono" onClick={() => borrar(g)} aria-label="Borrar grupo"><Trash2 size={18} /></button>
               </div>

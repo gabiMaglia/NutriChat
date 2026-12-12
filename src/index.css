@@ -449,18 +449,54 @@ body {
 .conclusion.ojo { background: linear-gradient(135deg, var(--negative-soft), color-mix(in srgb, var(--c-oro) 14%, var(--surface))); }
 .avatar { background: linear-gradient(135deg, var(--c-durazno), var(--c-lavanda)); color: #fff; }
 
-/* Cabeceras de comida con los banners de ACTIVA2 (public/comidas/*.webp):
-   ventanitas nocturnas con el emblema de neón a la derecha. */
-.etapa-cabecera.con-imagen {
-  min-height: 88px; padding: 16px 16px 16px 20px; color: #F3F1EC;
-  background:
-    linear-gradient(90deg, var(--base) 0%, var(--base) 30%, color-mix(in srgb, var(--base) 55%, transparent) 55%, transparent 78%),
-    var(--img) right 44px center / auto 100% no-repeat,
-    var(--base);
+/* ── Banners de comidas de ACTIVA2 (public/comidas/*.webp) ──
+   Claro: el banner del momento del día viste la tarjeta principal y cada
+   comida lleva su emblema como medallón. Oscuro: además, cada comida usa
+   el banner entero como cabecera nocturna. */
+
+/* Tarjeta principal con el momento del día */
+.hero::before {
+  content: ''; position: absolute; inset: 0; pointer-events: none;
+  background: var(--momento) right -30px bottom / auto 100% no-repeat;
+  opacity: .7;
+  -webkit-mask-image: linear-gradient(100deg, transparent 22%, #000 72%);
+          mask-image: linear-gradient(100deg, transparent 22%, #000 72%);
 }
-.etapa-cabecera.con-imagen .etapa-titulo b { font-size: 17px; letter-spacing: -0.2px; text-shadow: 0 1px 8px rgba(0,0,0,.5); }
-.etapa-cabecera.con-imagen .etapa-titulo small { color: rgba(243, 241, 236, .72); }
-.etapa-cabecera.con-imagen .btn-icono { color: #F3F1EC; background: rgba(0, 0, 0, .28); backdrop-filter: blur(6px); }
-.etapa-cabecera.con-imagen .btn-agregar { background: rgba(255, 255, 255, .92); color: #1B2A3D; box-shadow: 0 0 0 4px color-mix(in srgb, var(--tinte) 35%, transparent), 0 6px 16px rgba(0,0,0,.35); }
-.etapa:has(.con-imagen)::before { display: none; }
-.etapa:has(.con-imagen) { box-shadow: var(--e2), 0 10px 28px -12px color-mix(in srgb, var(--tinte) 55%, transparent); }
+.hero { background:
+    radial-gradient(70% 90% at 100% 0%, color-mix(in srgb, var(--tinte, var(--c-lavanda)) 40%, transparent), transparent 60%),
+    radial-gradient(60% 80% at 0% 100%, color-mix(in srgb, var(--c-lavanda) 30%, transparent), transparent 60%),
+    linear-gradient(160deg, var(--hero-1), var(--hero-2)); }
+.hero .resumen-top > div:last-child .cifra { text-shadow: 0 2px 14px rgba(0, 0, 0, .55); }
+
+/* Medallón: el emblema recortado en un círculo, como un sticker de neón */
+.medallon {
+  width: 48px; height: 48px; border-radius: 50%; flex-shrink: 0;
+  background: var(--img) center / auto 118% no-repeat, var(--base);
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px color-mix(in srgb, var(--tinte) 55%, transparent), 0 6px 16px -4px color-mix(in srgb, var(--tinte) 70%, transparent);
+}
+
+/* La comida de ahora */
+.etapa.actual { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--tinte) 60%, transparent), 0 14px 34px -12px color-mix(in srgb, var(--tinte) 60%, transparent); }
+.ahora {
+  display: inline-block; margin-left: 8px; vertical-align: 2px; padding: 2px 8px; border-radius: 999px;
+  font-size: 10px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase;
+  background: color-mix(in srgb, var(--tinte) 18%, transparent); color: color-mix(in srgb, var(--tinte) 75%, var(--text));
+}
+
+@media (prefers-color-scheme: dark) {
+  .etapa-cabecera.con-imagen {
+    min-height: 88px; padding: 16px 16px 16px 20px; color: #F3F1EC;
+    background:
+      linear-gradient(90deg, var(--base) 0%, var(--base) 30%, color-mix(in srgb, var(--base) 55%, transparent) 55%, transparent 78%),
+      var(--img) right 44px center / auto 100% no-repeat,
+      var(--base);
+  }
+  .etapa-cabecera.con-imagen .medallon { display: none; }
+  .etapa-cabecera.con-imagen .etapa-titulo b { font-size: 17px; letter-spacing: -0.2px; text-shadow: 0 1px 8px rgba(0,0,0,.5); }
+  .etapa-cabecera.con-imagen .etapa-titulo small { color: rgba(243, 241, 236, .72); }
+  .etapa-cabecera.con-imagen .btn-icono { color: #F3F1EC; background: rgba(0, 0, 0, .28); backdrop-filter: blur(6px); }
+  .etapa-cabecera.con-imagen .btn-agregar { background: rgba(255, 255, 255, .92); color: #1B2A3D; box-shadow: 0 0 0 4px color-mix(in srgb, var(--tinte) 35%, transparent), 0 6px 16px rgba(0,0,0,.35); }
+  .etapa:has(.con-imagen)::before { display: none; }
+  .etapa:has(.con-imagen):not(.actual) { box-shadow: var(--e2), 0 10px 28px -12px color-mix(in srgb, var(--tinte) 55%, transparent); }
+  .ahora { background: rgba(255, 255, 255, .16); color: #fff; }
+}
