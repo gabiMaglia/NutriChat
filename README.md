@@ -143,5 +143,10 @@ Respuestas: `{ success, message, data }`. Todo menos `/auth/login` lleva `Author
   - **Pago** (más adelante): Gemini pago, centavos por foto y sin usar las fotos para entrenar.
   - La pantalla ya está lista: en el buscador está el banner del plato de ACTIVA2 con "Muy pronto", y se activa solo al poner la clave. Cuando se elija el servicio, revisar el texto de privacidad que se muestra abajo del banner.
   - Para gastar poco ya hay un tope de 5 fotos por persona por día, que el admin cambia por usuario, y la foto viaja achicada (~150 KB).
+- **Ideas para mejorar el plato que se llena** (el banner de la foto en el buscador, `BannerFoto` en `src/components/Buscador.jsx`):
+  - Íconos por alimento: hoy "tu comida de siempre" usa el ícono de la categoría (la milanesa sale como 🥩 porque está en Carnes). Se podría sumar una columna `icono` a `alimentos` y cargarla en el catálogo.
+  - Ilustraciones o fotos de comida en lugar de emojis, que queden mejor sobre el plato negro.
+  - Que se arme con lo que realmente comió ese día o con lo que le falta para la meta (por ejemplo, proteína si le faltan gramos).
+  - Pulir la animación: cómo cae y se acomoda la comida, y cómo se ve en pantallas chicas.
 - **El "Chat" de NutriChat**: un asistente que conteste con tus datos ("¿qué ceno para llegar a la proteína?"). Iría por la API en PHP, como la foto.
 - Olvidé mi contraseña (necesita configurar mail) y entrar con Google.
