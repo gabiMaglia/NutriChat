@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Copy, KeyRound, RefreshCw, Shield, ShieldOff, UserCheck, UserPlus, UserX } from 'lucide-react'
+import { Camera, Copy, KeyRound, RefreshCw, Shield, ShieldOff, UserCheck, UserPlus, UserX } from 'lucide-react'
 import { useAuth } from '../context/Auth'
 import { api } from '../lib/api'
 import { fechaCorta } from '../lib/fechas'
 import { Modal, toast } from '../components/ui'
+import AdminAlimentos from './AdminAlimentos'
 
 // Clave inicial legible para dictar o mandar por mensaje (sin 0/O ni 1/l).
 const LETRAS = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -21,6 +22,7 @@ export default function Admin() {
   const [creando, setCreando] = useState(false)
   const [elegido, setElegido] = useState(null)
   const [aviso, setAviso] = useState(null)   // { titulo, email, clave } para pasarle a la persona
+  const [seccion, setSeccion] = useState('usuarios')
 
   const cargar = () => api.usuarios().then(setUsuarios).catch(e => toast(e.message, true))
   useEffect(() => { cargar() }, [])
@@ -42,9 +44,15 @@ export default function Admin() {
   return (
     <div className="pagina">
       <header className="cabecera marmol">
-        <div><div className="saludo">Administrar</div><h1>Usuarios</h1></div>
-        <button className="btn-agregar" onClick={() => setCreando(true)} aria-label="Nuevo usuario"><UserPlus size={19} /></button>
+        <div><div className="saludo">Administrar</div><h1>{seccion === 'usuarios' ? 'Usuarios' : 'Alimentos'}</h1></div>
+        {seccion === 'usuarios' && <button className="btn-agregar" onClick={() => setCreando(true)} aria-label="Nuevo usuario"><UserPlus size={19} /></button>}
       </header>
+      <div className="segmentos">
+        {[['usuarios', 'Usuarios'], ['alimentos', 'Alimentos']].map(([v, l]) => (
+          <button key={v} className={'segmento' + (seccion === v ? ' activo' : '')} onClick={() => setSeccion(v)}>{l}</button>
+        ))}
+      </div>
+      {seccion === 'alimentos' ? <AdminAlimentos /> : <>
       <p className="ayuda">Solo los admins crean cuentas. Cada persona entra con la clave que le pases y la app le pide cambiarla.</p>
 
       {!usuarios ? <div className="spinner centrado" /> : (
@@ -68,6 +76,8 @@ export default function Admin() {
         </div>
       )}
 
+      </>}
+
       {creando && <NuevoUsuario onCerrar={() => setCreando(false)}
         onCreado={(r) => { setCreando(false); setAviso(r); cargar() }} />}
 
@@ -88,6 +98,7 @@ export default function Admin() {
               : <button className="opcion grande" onClick={() => editar(elegido, { activo: true }, 'Cuenta activada')}>
                   <b><UserCheck size={16} /> Volver a activar</b><small>Puede entrar de nuevo con su clave</small></button>}
           </div>
+          <FotosPorDia usuario={elegido} onGuardar={(v) => editar(elegido, { fotos_por_dia: v }, v === null ? 'Vuelve al cupo normal de fotos' : `Puede sacar ${v} fotos por día`)} />
         </Modal>
       )}
 
@@ -151,5 +162,22 @@ function AvisoClave({ titulo, email, clave, url, onCerrar }) {
       <p className="ayuda">Pasale estos datos por un medio privado. La clave no se vuelve a mostrar.</p>
       <pre className="aviso-clave">{texto}</pre>
     </Modal>
+  )
+}
+
+// Cuántas fotos por día puede reconocer con la cámara. Vacío = el cupo normal (5).
+function FotosPorDia({ usuario, onGuardar }) {
+  const [v, setV] = useState(usuario.fotos_por_dia ?? '')
+  const cambio = String(v) !== String(usuario.fotos_por_dia ?? '')
+  return (
+    <section className="tarjeta" style={{ marginTop: 12 }}>
+      <label className="campo"><span><Camera size={13} /> Fotos por día con la cámara</span>
+        <div className="fila">
+          <input type="number" inputMode="numeric" min="0" max="500" value={v} onChange={e => setV(e.target.value)} placeholder="Normal (5)" />
+          <button className="btn btn-secundario" disabled={!cambio} onClick={() => onGuardar(v === '' ? null : Number(v))}>Guardar</button>
+        </div>
+        <small>Cada foto que analiza la IA tiene un costo. Dejalo vacío para el cupo normal.</small>
+      </label>
+    </section>
   )
 }

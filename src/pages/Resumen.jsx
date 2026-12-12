@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { api } from '../lib/api'
-import { PATRONES } from '../lib/nutricion'
-import { aStr, fechaCorta, hoyStr, num, sumarDias } from '../lib/fechas'
-import { ChartColumn } from 'lucide-react'
+import { PATRONES, etapa } from '../lib/nutricion'
+import { aStr, fechaCorta, fechaLarga, hoyStr, num, sumarDias } from '../lib/fechas'
+import { ChartColumn, ChevronDown, Droplet } from 'lucide-react'
 import { Macro, Vacio, toast } from '../components/ui'
 
 // El resumen de ACTIVA2 (NutricionController::resumen): promedios del
@@ -12,6 +12,7 @@ export default function Resumen() {
   const [r, setR] = useState(null)
 
   useEffect(() => {
+    if (periodo === 'historial') return
     setR(null)
     api.resumen({ periodo, fecha: hoyStr() }).then(setR).catch(e => toast(e.message, true))
   }, [periodo])
@@ -21,12 +22,12 @@ export default function Resumen() {
       <header className="cabecera marmol"><div><div className="saludo">Cómo venís</div><h1>Resumen</h1></div></header>
 
       <div className="segmentos">
-        {[['semana', 'Últimos 7 días'], ['mes', 'Este mes']].map(([v, l]) => (
+        {[['semana', '7 días'], ['mes', 'Este mes'], ['historial', 'Historial']].map(([v, l]) => (
           <button key={v} className={'segmento' + (periodo === v ? ' activo' : '')} onClick={() => setPeriodo(v)}>{l}</button>
         ))}
       </div>
 
-      {!r ? <div className="spinner centrado" /> : r.dias_con_registro === 0
+      {periodo === 'historial' ? <Historial /> : !r ? <div className="spinner centrado" /> : r.dias_con_registro === 0
         ? <Vacio icono={ChartColumn}>Todavía no hay comidas cargadas en este período.</Vacio>
         : <Contenido r={r} />}
     </div>
@@ -110,6 +111,46 @@ function Grafico({ serie, desde, hasta, meta }) {
             <div className="grafico-barra" style={{ height: `${(v / max) * 100}%`, background: v ? (fuera ? 'var(--negative)' : 'var(--primary)') : 'transparent' }} />
             {dias.length <= 7 && <small>{fechaCorta(f).split(' ')[0]}</small>}
           </div>
+        )
+      })}
+    </div>
+  )
+}
+
+// Historial de los últimos 30 días (renderHistorial de ACTIVA2): cada día
+// con su total, y al tocarlo, qué se comió en cada comida.
+function Historial() {
+  const [h, setH] = useState(null)
+  const [abierto, setAbierto] = useState(null)
+  useEffect(() => { api.historial(30).then(setH).catch(e => toast(e.message, true)) }, [])
+
+  if (!h) return <div className="spinner centrado" />
+  if (!h.dias.length) return <Vacio icono={ChartColumn}>No hay comidas cargadas en los últimos 30 días.</Vacio>
+
+  return (
+    <div className="historial">
+      {h.dias.map(d => {
+        const abre = abierto === d.fecha
+        return (
+          <section className={'tarjeta dia-historial' + (abre ? ' abierto' : '')} key={d.fecha}>
+            <button className="dia-cabecera" onClick={() => setAbierto(abre ? null : d.fecha)} aria-expanded={abre}>
+              <span className="dia-fecha"><b>{fechaLarga(d.fecha)}</b>
+                <small>P {num(d.proteinas)} · C {num(d.carbohidratos)} · G {num(d.grasas)}{d.agua_ml > 0 && <> · <Droplet size={11} /> {num(d.agua_ml / 1000, 1)} l</>}</small></span>
+              <span className="dia-kcal">{num(d.calorias)} <small>kcal</small></span>
+              <ChevronDown size={18} className="dia-flecha" />
+            </button>
+            {abre && d.comidas.map(c => {
+              const e = etapa(c.tipo)
+              return (
+                <div className="dia-comida" key={c.tipo} style={{ '--tinte': e.color }}>
+                  <div className="dia-comida-titulo"><e.icono size={15} color={e.color} /> <b>{e.label}</b><span>{num(c.calorias)} kcal</span></div>
+                  {c.alimentos.map((a, i) => (
+                    <div className="dia-alimento" key={i}><span>{a.nombre}{a.grupo && <small> · {a.grupo}</small>}</span><span>{num(a.cantidad_g)} g · {num(a.calorias)} kcal</span></div>
+                  ))}
+                </div>
+              )
+            })}
+          </section>
         )
       })}
     </div>

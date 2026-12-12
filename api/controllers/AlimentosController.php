@@ -125,6 +125,7 @@ class AlimentosController {
             'gramos_por_unidad'  => (isset($body['gramos_por_unidad']) && $body['gramos_por_unidad'] !== '' && $body['gramos_por_unidad'] !== null) ? (float)$body['gramos_por_unidad'] : null,
             'nombre_unidad'      => !empty($body['nombre_unidad']) ? trim($body['nombre_unidad']) : null,
             'publicado'          => $publicado,
+            'revisado'           => $publicado,
             'creado_por'         => (int)$this->user['sub'],
         ];
         // Campos numéricos por 100 g (solo se guardan los que vienen con valor)
@@ -159,7 +160,7 @@ class AlimentosController {
             FROM alimentos a
             LEFT JOIN usuarios u            ON u.id = a.creado_por
             LEFT JOIN categorias_alimento c ON c.id = a.categoria_id
-            WHERE a.publicado = 0
+            WHERE a.publicado = 0 AND a.revisado = 0
             ORDER BY a.created_at DESC
         ");
         sendSuccess($stmt->fetchAll() ?: []);
@@ -168,7 +169,7 @@ class AlimentosController {
     // POST /alimentos/{id}/aprobar  (solo admin)
     public function aprobar(int $id): void {
         $db = getDB();
-        $st = $db->prepare("UPDATE alimentos SET publicado = 1 WHERE id = ? AND publicado = 0");
+        $st = $db->prepare("UPDATE alimentos SET publicado = 1, revisado = 1 WHERE id = ? AND publicado = 0");
         $st->execute([$id]);
         // rowCount 0 = o no existe, o ya estaba aprobado. No distinguimos:
         // en los dos casos el resultado que el admin quería ya está dado.
@@ -189,7 +190,8 @@ class AlimentosController {
         $st->execute([$id]);
         $pub = $st->fetchColumn();
         if ($pub === false) sendError('Alimento no encontrado', 404);
-        $db->prepare("UPDATE alimentos SET publicado = 0 WHERE id = ?")->execute([$id]);
+        // revisado = 1: ya no aparece en la lista de pendientes.
+        $db->prepare("UPDATE alimentos SET publicado = 0, revisado = 1 WHERE id = ?")->execute([$id]);
         sendSuccess(['id' => $id], 'Alimento rechazado: queda privado de quien lo creó');
     }
 

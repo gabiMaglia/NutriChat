@@ -70,6 +70,12 @@ export const api = {
   alimentos:  (q, extra = {}) => get('/alimentos?' + qs({ q, per_page: 30, ...extra })),
   alimento:   (id)    => get(`/alimentos/${id}`).then(r => r.data),
   crearAlimento: (a)  => post('/alimentos', a).then(r => r.data),
+  editarAlimento: (id, a) => put(`/alimentos/${id}`, a).then(r => r.data),
+  borrarAlimento: (id)    => del(`/alimentos/${id}`),
+  // Solo admins: lo que carga la gente espera aprobación
+  pendientes:       ()   => get('/alimentos/pendientes').then(r => r.data),
+  aprobarAlimento:  (id) => post(`/alimentos/${id}/aprobar`),
+  rechazarAlimento: (id) => post(`/alimentos/${id}/rechazar`),
 
   dia:            (fecha)               => get('/registro?' + qs({ fecha })).then(r => r.data),
   agregarComida:  (fecha, comida)       => post('/registro', { fecha, comida }),
@@ -78,10 +84,13 @@ export const api = {
   quitarGrupo:    (registroId, comboId) => del(`/registro/${registroId}/combos/${comboId}`),
 
   grupos:      ()      => get('/combos').then(r => r.data),
+  grupo:       (id)    => get(`/combos/${id}`).then(r => r.data),
   crearGrupo:  (g)     => post('/combos', g).then(r => r.data),
+  editarGrupo: (id, g) => put(`/combos/${id}`, g).then(r => r.data),
   borrarGrupo: (id)    => del(`/combos/${id}`),
 
   resumen:      (params) => get('/nutricion/resumen?' + qs(params)).then(r => r.data),
+  historial:    (dias = 30) => get('/nutricion/historial?' + qs({ dias })).then(r => r.data),
   frecuentes:   (tipo)   => get('/nutricion/frecuentes?' + qs({ tipo, limit: 20 })).then(r => r.data),
   sugerirGrupo: (tipo, alimento_ids) => post('/nutricion/sugerir-grupo', { tipo, alimento_ids }).then(r => r.data),
 

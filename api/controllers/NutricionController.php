@@ -493,6 +493,63 @@ class NutricionController {
     // Devuelve DOS listas, que sirven para cosas distintas:
     //   historial → lo último que cargaste, lo más reciente arriba
     //   top       → lo que más veces cargaste (la "carga rápida")
+    // GET /nutricion/historial?dias=30 — los últimos días con lo que se comió
+    // en cada comida (como el historial de ACTIVA2). Solo días con registro.
+    public function historial(): void {
+        $db    = getDB();
+        $uid   = (int)$this->user['sub'];
+        $dias  = max(1, min(90, (int)($_GET['dias'] ?? 30)));
+        $hasta = date('Y-m-d');
+        $desde = date('Y-m-d', strtotime("-" . ($dias - 1) . " days"));
+
+        $st = $db->prepare("
+            SELECT rd.fecha, rd.agua_ml, cd.tipo, cd.hora, ca.cantidad_g, ca.combo_id,
+                   cf.nombre AS combo_nombre, a.id AS alimento_id, a.nombre,
+                   a.calorias, a.proteinas_g, a.carbohidratos_g, a.grasas_g
+            FROM registro_diario rd
+            LEFT JOIN comidas_del_dia cd   ON cd.registro_diario_id = rd.id
+            LEFT JOIN comida_alimentos ca  ON ca.comida_id = cd.id
+            LEFT JOIN alimentos a          ON a.id = ca.alimento_id
+            LEFT JOIN combos_favoritos cf  ON cf.id = ca.combo_id
+            WHERE rd.usuario_id = ? AND rd.fecha BETWEEN ? AND ?
+            ORDER BY rd.fecha DESC, cd.hora, ca.id
+        ");
+        $st->execute([$uid, $desde, $hasta]);
+
+        $porDia = [];
+        foreach ($st->fetchAll() as $r) {
+            $f = $r['fecha'];
+            if (!isset($porDia[$f])) {
+                $porDia[$f] = ['fecha' => $f, 'agua_ml' => (int)$r['agua_ml'], 'calorias' => 0.0,
+                               'proteinas' => 0.0, 'carbohidratos' => 0.0, 'grasas' => 0.0, 'comidas' => []];
+            }
+            if ($r['alimento_id'] === null) continue;
+            $k = $r['cantidad_g'] / 100;
+            $item = [
+                'nombre'     => $r['nombre'],
+                'cantidad_g' => (float)$r['cantidad_g'],
+                'calorias'   => round($r['calorias'] * $k, 1),
+                'grupo'      => $r['combo_nombre'],
+            ];
+            $porDia[$f]['calorias']      += $r['calorias'] * $k;
+            $porDia[$f]['proteinas']     += $r['proteinas_g'] * $k;
+            $porDia[$f]['carbohidratos'] += $r['carbohidratos_g'] * $k;
+            $porDia[$f]['grasas']        += $r['grasas_g'] * $k;
+            $porDia[$f]['comidas'][$r['tipo']][] = $item;
+        }
+        $out = [];
+        foreach ($porDia as $d) {
+            foreach (['calorias', 'proteinas', 'carbohidratos', 'grasas'] as $c) $d[$c] = round($d[$c], 1);
+            $comidas = [];
+            foreach ($d['comidas'] as $tipo => $items) {
+                $comidas[] = ['tipo' => $tipo, 'calorias' => round(array_sum(array_column($items, 'calorias')), 1), 'alimentos' => $items];
+            }
+            $d['comidas'] = $comidas;
+            if ($comidas || $d['agua_ml'] > 0) $out[] = $d;
+        }
+        sendSuccess(['desde' => $desde, 'hasta' => $hasta, 'dias' => $out]);
+    }
+
     public function frecuentes(): void {
         $db    = getDB();
         $uid   = (int)$this->user['sub'];
@@ -717,9 +774,10 @@ class CombosController {
         $combo = $stmt->fetch();
         if (!$combo) sendError('Combo no encontrado', 404);
 
-        $aStmt = $db->prepare("SELECT ca.*, a.nombre, a.calorias FROM combo_alimentos ca JOIN alimentos a ON a.id = ca.alimento_id WHERE ca.combo_id = ?");
+        $aStmt = $db->prepare("SELECT ca.*, a.nombre, a.calorias, a.proteinas_g, a.carbohidratos_g, a.grasas_g, a.gramos_por_unidad, a.nombre_unidad FROM combo_alimentos ca JOIN alimentos a ON a.id = ca.alimento_id WHERE ca.combo_id = ?");
         $aStmt->execute([$id]);
         $combo['alimentos'] = $aStmt->fetchAll() ?: [];
+        $combo['etapa'] = $combo['tipo_comida'];
         sendSuccess($combo);
     }
 
@@ -752,6 +810,39 @@ class CombosController {
             throw $e;
         }
         sendSuccess(['id' => $comboId], 'Grupo guardado', 201);
+    }
+
+    // PUT /combos/{id}: cambia nombre, comida y alimentos de un grupo propio.
+    // Las comidas ya cargadas con este grupo no se tocan.
+    public function update(int $id): void {
+        $body = getBody();
+        $db   = getDB();
+        $uid  = (int)$this->user['sub'];
+        $own  = $db->prepare("SELECT id FROM combos_favoritos WHERE id = ? AND usuario_id = ?");
+        $own->execute([$id, $uid]);
+        if (!$own->fetch()) sendError('Grupo no encontrado', 404);
+
+        $nombre = trim((string)($body['nombre'] ?? ''));
+        if ($nombre === '') sendError('nombre es requerido', 422);
+        $alimentos = RegistroController::validarAlimentos($db, $uid, (array)($body['alimentos'] ?? []));
+        if (!$alimentos) sendError('El grupo no tiene alimentos', 422);
+        $porId = [];
+        foreach ($alimentos as $al) $porId[$al['alimento_id']] = ($porId[$al['alimento_id']] ?? 0) + $al['cantidad_g'];
+        $etapa = in_array($body['etapa'] ?? '', RegistroController::TIPOS_COMIDA, true) ? $body['etapa'] : null;
+
+        $db->beginTransaction();
+        try {
+            $db->prepare("UPDATE combos_favoritos SET nombre = ?, tipo_comida = ? WHERE id = ?")
+               ->execute([mb_substr($nombre, 0, 150), $etapa, $id]);
+            $db->prepare("DELETE FROM combo_alimentos WHERE combo_id = ?")->execute([$id]);
+            $ins = $db->prepare("INSERT INTO combo_alimentos (combo_id, alimento_id, cantidad_g) VALUES (?,?,?)");
+            foreach ($porId as $aid => $g) $ins->execute([$id, $aid, $g]);
+            $db->commit();
+        } catch (Throwable $e) {
+            $db->rollBack();
+            throw $e;
+        }
+        sendSuccess(['id' => $id], 'Grupo guardado');
     }
 
     public function destroy(int $id): void {

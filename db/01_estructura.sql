@@ -161,6 +161,7 @@ CREATE TABLE IF NOT EXISTS `alimentos` (
   `vit_e_mg`           decimal(6,2) DEFAULT 0.00,
   `vit_k_ug`           decimal(7,2) DEFAULT 0.00,
   `publicado`          tinyint(1) NOT NULL DEFAULT 1,     -- 0 = solo lo ve quien lo creó
+  `revisado`           tinyint(1) NOT NULL DEFAULT 1,     -- 1 = el admin ya lo aprobó o rechazó
   `creado_por`         int(10) UNSIGNED DEFAULT NULL,
   `created_at`         datetime NOT NULL DEFAULT current_timestamp(),
   `updated_at`         datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),

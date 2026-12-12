@@ -30,12 +30,14 @@ _(Para contestar, agregá tu mensaje debajo de este y hacé commit.)_
 
 - **Alta en pasos**: cuenta → datos (sexo, nacimiento, altura, peso) → actividad → objetivo → metas calculadas (Mifflin-St Jeor × actividad ± ajuste por objetivo).
 - **Hoy**: calorías y macros consumidos contra la meta, patrón del día (balanceado, low carb, keto…), agua, y las comidas del día (desayuno, almuerzo, merienda, cena; se pueden sumar pre/post-entreno y permitidos).
-- **Buscador de alimentos**: 558 alimentos argentinos con macros y micronutrientes. Muestra lo que más cargás en esa comida, con la cantidad que usás siempre. Cantidades en gramos o en unidades (1 huevo, 1 rodaja…). Se arma un plato con varios alimentos y se guarda junto. Si un alimento no está, lo cargás vos (queda privado hasta que el admin lo aprueba).
-- **Grupos**: cuando repetís la misma comida 3 veces, la app ofrece guardarla y después la cargás de un toque.
+- **Buscador de alimentos**: 602 alimentos argentinos (el catálogo de ACTIVA2) con macros y micronutrientes, para buscar o recorrer por categoría. Cada uno tiene su ficha completa con vitaminas y minerales. Muestra lo que más cargás en esa comida, con la cantidad que usás siempre. Cantidades en gramos o en unidades (1 huevo, 1 rodaja…). Se arma un plato con varios alimentos y se guarda junto. Si un alimento no está, lo cargás vos (queda privado hasta que el admin lo aprueba).
+- **Grupos**: comidas de siempre que se cargan de un toque. Se arman y editan a mano (nombre, comida, alimentos y cantidades), o la app ofrece guardarlas cuando repetís la misma comida 3 veces.
+- **Historial** de los últimos 30 días: cada día con su total y lo que se comió en cada comida.
 - **Resumen** de 7 días o del mes: promedio, días en meta, gráfico, distribución de macros, conclusión con recomendaciones y calidad (ultraprocesados, grasas saturadas, azúcar, fibra, sodio).
 - **Perfil**: datos, objetivo, metas automáticas o a mano, historial de peso, cambiar la clave, instalar la app.
 - **Usuarios** (solo admins): no hay registro público. Los admins crean cada cuenta con una clave inicial (la app la genera y arma el mensaje para mandarla), que la persona cambia al entrar; pueden dejarle un mensaje de bienvenida, hacer o quitar admins, darle una clave nueva y desactivar cuentas.
-- **Foto del plato** (si se configura la clave de Gemini): detecta los alimentos y los pone en el plato para corregir.
+- **Foto del plato** (si se configura la clave de Gemini): detecta los alimentos y los pone en el plato; de cada uno se puede elegir entre las opciones parecidas de la base y corregir los gramos. Muestra cuántas fotos quedan en el día (5 por persona; el admin puede cambiar el cupo de cada uno).
+- **Catálogo** (solo admins): aprobar o rechazar los alimentos que carga la gente, y corregir o borrar cualquier alimento.
 
 ## Estructura
 
@@ -85,12 +87,14 @@ Hostinger baja el repo de GitHub y se actualiza solo con cada cambio. La app ya 
 1. **Subdominio**: en hPanel → Dominios → Subdominios, crear `nutrichat`. Activar su SSL (hPanel → Seguridad → SSL): la app instalable necesita HTTPS.
 2. **Vaciar la carpeta** del subdominio (por ejemplo `public_html/nutrichat`) en el Administrador de archivos: Hostinger pide que esté vacía para conectar el repo.
 3. **Conectar GitHub**: en hPanel → Avanzado → **Git**:
-   - Repositorio: el sitio se publica desde la copia privada de Jehiel, `jehiel1311/nutrichat` (privado, rama `main`), que Hostinger muestra en la lista al conectar su cuenta de GitHub. Los cambios se suben a ese repo y también a este.
+   - Repositorio: el sitio se publica desde la copia privada de Jehiel, `jehiel1311/nutrichat` (privado, rama `main`), que Hostinger muestra en la lista al conectar su cuenta de GitHub. Desde diciembre de 2026 se trabaja solo en ese repo; este queda como el original.
    - Directorio: vacío, así va directo al `public_html` del subdominio.
    - Crear, y después **Implementación automática** → copiar la URL del webhook y pegarla en GitHub (repo → Settings → Webhooks → Add webhook). Desde ahí cada cambio se publica solo. Sin webhook, se actualiza con el botón **Implementar** de hPanel.
 4. **Base de datos**: en hPanel → Bases de datos → MySQL, crear una base y un usuario. No hay que importar nada.
-5. **Instalar**: abrir `https://nutrichat.tudominio.com`. Aparece el asistente: completar los datos de la base y tu usuario (queda como administrador) y tocar **Instalar**. Crea las tablas, carga los 558 alimentos y guarda la configuración en `nutrichat-config.php`, una carpeta más arriba de `public_html` (afuera del sitio, así las actualizaciones no la pisan).
+5. **Instalar**: abrir `https://nutrichat.tudominio.com`. Aparece el asistente: completar los datos de la base y tu usuario (queda como administrador) y tocar **Instalar**. Crea las tablas, carga los alimentos y guarda la configuración en `nutrichat-config.php`, una carpeta más arriba de `public_html` (afuera del sitio, así las actualizaciones no la pisan).
 6. Entrar. En Android aparece "Instalar"; en iPhone: Compartir → "Agregar a inicio".
+
+**Foto del plato**: en el Administrador de archivos, en la carpeta que tiene `public_html` del subdominio, abrir `nutrichat-config.php`, buscar la línea `// define('VISION_API_KEY', 'LA_CLAVE');`, sacarle las `//` del principio y poner la clave de Google AI Studio (puede ser la misma de ACTIVA2, que está en su `api/config/secrets.php`). Guardar: el botón de la cámara aparece solo.
 
 **La base se actualiza sola**: los cambios de base van como archivos numerados en `db/migraciones/` y se aplican en el primer pedido después de publicar (ver `db/migraciones/LEEME.md`). Nunca se reimporta la base.
 
@@ -98,7 +102,6 @@ Hostinger baja el repo de GitHub y se actualiza solo con cada cambio. La app ya 
 
 **Al programar**: después de tocar `src/`, correr `npm run build` y subir también los cambios de `publicar/`; si no, el sitio sigue mostrando la versión anterior.
 
-Para hacerte admin (aprobar alimentos que cargan los usuarios): en phpMyAdmin, `UPDATE usuarios SET rol_id = 1 WHERE email = 'tu@mail';`
 
 ## API
 
@@ -110,12 +113,15 @@ Respuestas: `{ success, message, data }`. Todo menos `/auth/login` lleva `Author
 | `GET/PUT /perfil` · `GET /perfil/peso` | datos, objetivo y metas · historial de peso |
 | `PUT /perfil/clave` · `PUT /perfil/bienvenida` | cambiar la clave · marcar leída la bienvenida |
 | `GET/POST /admin/usuarios` · `PUT /admin/usuarios/{id}` | (admins) lista y alta de cuentas · admin, activa, clave nueva |
-| `GET /alimentos?q=` · `GET /alimentos/{id}` · `POST /alimentos` | buscar · ver · cargar uno propio |
+| `GET /alimentos?q=&categoria_id=` · `GET /alimentos/{id}` · `POST /alimentos` | buscar · ficha · cargar uno propio |
+| `PUT/DELETE /alimentos/{id}` | corregir o borrar (admin, o quien lo cargó) |
+| `GET /alimentos/pendientes` · `POST /alimentos/{id}/aprobar\|rechazar` | (admins) revisar lo que carga la gente |
 | `GET /categorias` | categorías del catálogo |
 | `GET /registro?fecha=` · `POST /registro` | el día · sumar comida o agua |
 | `DELETE /registro/{id}/alimentos/{fila}` · `/combos/{id}` | quitar un alimento o un grupo del día |
-| `GET/POST /combos` · `DELETE /combos/{id}` | grupos |
+| `GET/POST /combos` · `GET/PUT/DELETE /combos/{id}` | grupos |
 | `GET /nutricion/resumen?periodo=semana\|mes` | resumen del período |
+| `GET /nutricion/historial?dias=30` | historial día por día |
 | `GET /nutricion/frecuentes?tipo=` · `POST /nutricion/sugerir-grupo` | lo más cargado · ¿ofrecer grupo? |
 | `GET /nutricion/reconocer/estado` · `POST /nutricion/reconocer` | foto del plato |
 

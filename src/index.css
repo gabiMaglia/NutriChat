@@ -522,3 +522,43 @@ body {
 }
 .bienvenida-titulo { display: flex; align-items: center; gap: 8px; color: var(--primary); }
 .bienvenida p { white-space: pre-line; font-size: 15px; line-height: 1.5; }
+
+/* ── Traído de ACTIVA2: categorías, ficha, foto, historial ───────────── */
+.chip.activo { background: var(--primary-soft); color: var(--primary-strong); box-shadow: inset 0 0 0 1px var(--primary); }
+.chips-categorias { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: none; overscroll-behavior-x: contain; }
+.chips-categorias::-webkit-scrollbar { display: none; }
+.chips-categorias .chip { flex-shrink: 0; }
+.chips-categorias.envuelve { flex-wrap: wrap; overflow: visible; }
+
+.fotos-quedan { display: flex; align-items: center; gap: 6px; margin: -2px 4px 0; font-size: 12.5px; }
+.select-candidato { width: 100%; font: inherit; font-weight: 600; color: var(--text); background: var(--surface-sunken); border: 1px solid var(--hair2); border-radius: 10px; padding: 6px 8px; }
+.foto-detectado { display: flex; align-items: center; gap: 6px; font-style: italic; }
+.foto-detectado .chip-mini { font-style: normal; }
+.ver-ficha { align-self: center; margin-top: 4px; }
+
+.ficha { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+.ficha-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ficha-grupo { padding: 6px 14px; }
+.ficha-fila { display: grid; grid-template-columns: 1fr 84px; gap: 8px; padding: 7px 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+.ficha-fila:has(> :nth-child(3)) { grid-template-columns: 1fr 76px 76px; }
+.ficha-fila > :not(:first-child) { text-align: right; }
+.ficha-fila + .ficha-fila { border-top: 1px solid var(--hair2); }
+.ficha-fila.sub > :first-child { padding-left: 14px; color: var(--text-2); }
+.ficha-cabeza { font-size: 11px; color: var(--text-3); font-weight: 600; align-items: center; }
+
+.historial { display: flex; flex-direction: column; gap: 10px; }
+.dia-historial { padding: 0; overflow: hidden; }
+.dia-cabecera { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 16px; text-align: left; }
+.dia-fecha { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dia-fecha b { font-weight: 600; }
+.dia-fecha small { color: var(--text-3); font-size: 12.5px; display: inline-flex; align-items: center; gap: 3px; flex-wrap: wrap; }
+.dia-kcal { font-weight: 700; font-size: 17px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dia-kcal small { font-weight: 500; font-size: 12px; color: var(--text-3); }
+.dia-flecha { color: var(--text-3); transition: transform .2s; }
+.dia-historial.abierto .dia-flecha { transform: rotate(180deg); }
+.dia-comida { padding: 10px 16px 12px; border-top: 1px solid var(--hair2); border-left: 3px solid var(--tinte); }
+.dia-comida-titulo { display: flex; align-items: center; gap: 6px; font-size: 14px; margin-bottom: 4px; }
+.dia-comida-titulo span { margin-left: auto; color: var(--text-3); font-size: 13px; font-variant-numeric: tabular-nums; }
+.dia-alimento { display: flex; justify-content: space-between; gap: 10px; font-size: 13.5px; padding: 3px 0 3px 21px; color: var(--text-2); }
+.dia-alimento > :last-child { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--text-3); }
+.dia-alimento small { color: var(--text-3); }

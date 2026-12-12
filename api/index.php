@@ -139,6 +139,7 @@ switch ($resource) {
         if ($method === 'GET'    && !$s1) $ctrl->index();
         elseif ($method === 'GET'    && $id) $ctrl->show($id);
         elseif ($method === 'POST'   && !$s1) $ctrl->store();
+        elseif ($method === 'PUT'    && $id) $ctrl->update($id);
         elseif ($method === 'DELETE' && $id) $ctrl->destroy($id);
         else $noEncontrada();
         break;
@@ -147,6 +148,7 @@ switch ($resource) {
         $ctrl = new NutricionController($user);
         if ($method === 'GET' && $s1 === 'resumen')            $ctrl->resumen();
         elseif ($method === 'GET' && $s1 === 'frecuentes')     $ctrl->frecuentes();
+        elseif ($method === 'GET' && $s1 === 'historial')      $ctrl->historial();
         elseif ($method === 'POST' && $s1 === 'sugerir-grupo') $ctrl->sugerirGrupo();
         elseif ($s1 === 'reconocer') {
             $vis = new VisionController($user);

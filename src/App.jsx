@@ -6,6 +6,7 @@ import Registro from './pages/Registro'
 import Hoy from './pages/Hoy'
 import Resumen from './pages/Resumen'
 import Grupos from './pages/Grupos'
+import GrupoEditor from './pages/GrupoEditor'
 import Perfil from './pages/Perfil'
 import CambiarClave from './pages/CambiarClave'
 import Admin from './pages/Admin'
@@ -53,6 +54,8 @@ export default function App() {
         <Route path="/" element={<Hoy />} />
         <Route path="/resumen" element={<Resumen />} />
         <Route path="/grupos" element={<Grupos />} />
+        <Route path="/grupos/nuevo" element={<GrupoEditor />} />
+        <Route path="/grupos/:id" element={<GrupoEditor />} />
         <Route path="/perfil" element={<Perfil />} />
         {esAdmin && <Route path="/admin" element={<Admin />} />}
       </Route>

@@ -2,15 +2,16 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../lib/api'
 import { aporte } from '../lib/nutricion'
 import { num } from '../lib/fechas'
-import { ArrowLeft, Camera, Loader, Minus, Plus, Search, X } from 'lucide-react'
+import { ArrowLeft, Camera, Info, Loader, Minus, Plus, Search, X } from 'lucide-react'
 import { Modal, toast } from './ui'
 import NuevoAlimento from './NuevoAlimento'
+import FichaAlimento from './FichaAlimento'
 
 // Buscador de alimentos de una comida. Se arma un "plato" (carrito) con uno o
 // varios alimentos y se guarda todo junto. Igual que en ACTIVA2: sin buscar
 // muestra lo que más cargás en esa comida, y la cantidad viene precargada con
 // la que usás siempre.
-export default function Buscador({ etapa, onGuardar, onCerrar }) {
+export default function Buscador({ etapa, onGuardar, onCerrar, textoBoton }) {
   const [q, setQ] = useState('')
   const [resultados, setResultados] = useState(null)
   const [frecuentes, setFrecuentes] = useState([])
@@ -21,12 +22,22 @@ export default function Buscador({ etapa, onGuardar, onCerrar }) {
   const [camara, setCamara] = useState(null)
   const [analizando, setAnalizando] = useState(false)
   const [sinEncontrar, setSinEncontrar] = useState([])
+  const [cats, setCats] = useState([])
+  const [cat, setCat] = useState(null)               // categoría elegida para recorrer
+  const [porCategoria, setPorCategoria] = useState(null)
   const inputFoto = useRef(null)
 
   useEffect(() => {
     api.frecuentes(etapa.tipo).then(r => setFrecuentes(r.top || [])).catch(() => {})
     api.camaraEstado().then(setCamara).catch(() => {})
+    api.categorias().then(setCats).catch(() => {})
   }, [etapa.tipo])
+
+  useEffect(() => {
+    if (!cat) { setPorCategoria(null); return }
+    setPorCategoria(undefined)
+    api.alimentos('', { categoria_id: cat.id, per_page: 80 }).then(r => setPorCategoria(r.data)).catch(() => setPorCategoria([]))
+  }, [cat])
 
   useEffect(() => {
     if (q.trim().length < 2) { setResultados(null); return }
@@ -51,7 +62,7 @@ export default function Buscador({ etapa, onGuardar, onCerrar }) {
   const guardar = async () => {
     setGuardando(true)
     try {
-      await onGuardar(plato.map(it => ({ alimento_id: it.alimento.id, cantidad_g: Math.round(it.cantidad_g * 10) / 10 })))
+      await onGuardar(plato.map(it => ({ alimento_id: it.alimento.id, cantidad_g: Math.round(it.cantidad_g * 10) / 10 })), plato)
     } catch (e) {
       toast(e.message, true)
       setGuardando(false)
@@ -65,10 +76,16 @@ export default function Buscador({ etapa, onGuardar, onCerrar }) {
     setAnalizando(true)
     try {
       const r = await api.reconocer(await achicarImagen(file))
+      // Cada cosa detectada trae varias opciones de la base (la primera es la
+      // más probable): se puede cambiar desde el plato, como en ACTIVA2.
       const encontrados = r.items.filter(it => it.alimento)
-      setPlato(p => [...p, ...encontrados.map(it => ({ alimento: it.alimento, cantidad_g: it.cantidad_g }))])
+      setPlato(p => [...p, ...encontrados.map(it => ({
+        alimento: it.alimento, cantidad_g: it.cantidad_g, detectado: it.detectado,
+        confianza: it.confianza, candidatos: it.candidatos || [],
+      }))])
       setSinEncontrar(r.items.filter(it => !it.alimento).map(it => it.detectado))
-      toast(`Detecté ${r.items.length} alimento${r.items.length === 1 ? '' : 's'}. Revisá las cantidades.`)
+      setCamara(c => c ? { ...c, usadas_hoy: r.usadas_hoy ?? c.usadas_hoy, limite: r.limite ?? c.limite } : c)
+      toast(`Detecté ${r.items.length} alimento${r.items.length === 1 ? '' : 's'}. Revisá que sean esos y las cantidades.`)
     } catch (err) {
       toast(err.message, true)
     } finally {
@@ -84,10 +101,11 @@ export default function Buscador({ etapa, onGuardar, onCerrar }) {
     )
   }
 
-  const lista = resultados ?? frecuentes
+  const lista = resultados ?? (cat ? (porCategoria || []) : frecuentes)
+  const fotosQuedan = camara?.activo ? Math.max(0, (camara.limite ?? 0) - (camara.usadas_hoy ?? 0)) : 0
   const pie = plato.length > 0 && (
     <button className="btn btn-primario ancho" onClick={guardar} disabled={guardando}>
-      {guardando ? 'Guardando…' : `Agregar a ${etapa.label} · ${num(totalPlato.cal)} kcal`}
+      {guardando ? 'Guardando…' : `${textoBoton || 'Agregar a ' + etapa.label} · ${num(totalPlato.cal)} kcal`}
     </button>
   )
 
@@ -102,12 +120,19 @@ export default function Buscador({ etapa, onGuardar, onCerrar }) {
               <input className="buscador-input" autoFocus placeholder="Buscar alimento…" value={q} onChange={e => setQ(e.target.value)} />
             </label>
             {camara?.activo && (
-              <button className="btn-icono grande" title="Reconocer por foto" aria-label="Reconocer por foto" disabled={analizando} onClick={() => inputFoto.current?.click()}>
+              <button className="btn-icono grande" title={`Reconocer por foto · te quedan ${fotosQuedan} hoy`} aria-label="Reconocer por foto" disabled={analizando || fotosQuedan === 0} onClick={() => inputFoto.current?.click()}>
                 {analizando ? <Loader size={20} className="girando" /> : <Camera size={20} />}
               </button>
             )}
             <input ref={inputFoto} type="file" accept="image/*" capture="environment" hidden onChange={sacarFoto} />
           </div>
+          {camara?.activo && (
+            <div className="ayuda fotos-quedan">
+              {analizando ? 'Mirando la foto…' : fotosQuedan > 0
+                ? <><Camera size={13} /> Sacale una foto al plato · te quedan {fotosQuedan} de {camara.limite} hoy</>
+                : 'Ya usaste las fotos de hoy. Buscá los alimentos a mano.'}
+            </div>
+          )}
 
           {plato.length > 0 && (
             <div className="plato">
@@ -115,7 +140,13 @@ export default function Buscador({ etapa, onGuardar, onCerrar }) {
               {plato.map((it, n) => (
                 <div className="fila-alimento" key={n}>
                   <div className="fa-info">
-                    <div className="fa-nombre">{it.alimento.nombre}</div>
+                    {it.candidatos?.length > 1
+                      ? <select className="select-candidato" value={it.alimento.id} aria-label={`Qué es “${it.detectado}”`}
+                          onChange={e => setPlato(p => p.map((x, k) => k === n ? { ...x, alimento: x.candidatos.find(c => String(c.id) === e.target.value) } : x))}>
+                          {it.candidatos.map(c => <option key={c.id} value={c.id}>{c.nombre}</option>)}
+                        </select>
+                      : <div className="fa-nombre">{it.alimento.nombre}</div>}
+                    {it.detectado && <div className="fa-detalle foto-detectado">📷 “{it.detectado}”{it.confianza === 'baja' && <span className="chip-mini">revisalo</span>}</div>}
                     <div className="fa-detalle">
                       <input type="number" inputMode="decimal" className="input-mini" value={it.cantidad_g}
                         onChange={e => setPlato(p => p.map((x, k) => k === n ? { ...x, cantidad_g: Number(e.target.value) } : x))} /> g
@@ -131,7 +162,15 @@ export default function Buscador({ etapa, onGuardar, onCerrar }) {
             </div>
           )}
 
-          <div className="lista-titulo">{resultados ? `${resultados.length} resultado${resultados.length === 1 ? '' : 's'}` : frecuentes.length ? 'Lo que más cargás' : 'Escribí al menos 2 letras'}</div>
+          {!resultados && cats.length > 0 && (
+            <div className="chips-categorias">
+              <button className={'chip' + (!cat ? ' activo' : '')} onClick={() => setCat(null)}>⭐ Lo tuyo</button>
+              {cats.map(c => <button key={c.id} className={'chip' + (cat?.id === c.id ? ' activo' : '')} onClick={() => setCat(c)}>{c.icono} {c.nombre}</button>)}
+            </div>
+          )}
+          <div className="lista-titulo">{resultados ? `${resultados.length} resultado${resultados.length === 1 ? '' : 's'}`
+            : cat ? (porCategoria === undefined ? 'Cargando…' : `${cat.nombre} · ${(porCategoria || []).length}`)
+            : frecuentes.length ? 'Lo que más cargás' : 'Escribí al menos 2 letras o elegí una categoría'}</div>
           <div className="lista">
             {lista.map(a => (
               <button key={a.id} className="item-alimento" onClick={() => setElegido(a)}>
@@ -156,6 +195,7 @@ export default function Buscador({ etapa, onGuardar, onCerrar }) {
 
 // Elegir cuánto: en gramos o, si el alimento tiene, en unidades (1 huevo = 50 g).
 function Cantidad({ alimento, onListo, onVolver }) {
+  const [ficha, setFicha] = useState(false)
   const porUnidad = Number(alimento.gramos_por_unidad) || 0
   const [modo, setModo] = useState(porUnidad ? 'unidad' : 'g')
   const usual = Number(alimento.cantidad_usual) || 0
@@ -199,6 +239,8 @@ function Cantidad({ alimento, onListo, onVolver }) {
       <button className="btn btn-primario ancho" disabled={!(gramos > 0)} onClick={() => onListo(alimento, gramos)}>
         Sumar al plato
       </button>
+      <button className="link ver-ficha" onClick={() => setFicha(f => !f)}><Info size={15} /> {ficha ? 'Ocultar ficha completa' : 'Ver ficha completa: vitaminas y minerales'}</button>
+      {ficha && <FichaAlimento id={alimento.id} gramos={gramos} />}
     </div>
   )
 }

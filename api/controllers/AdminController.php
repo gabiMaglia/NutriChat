@@ -18,7 +18,7 @@ class AdminController {
 
     public function usuarios(): void {
         $rows = getDB()->query("
-            SELECT u.id, u.nombre, u.email, u.rol_id, u.activo, u.cambiar_clave, u.ultimo_login, u.created_at,
+            SELECT u.id, u.nombre, u.email, u.rol_id, u.activo, u.cambiar_clave, u.ultimo_login, u.created_at, u.plan, u.fotos_por_dia,
                    (pf.peso_kg IS NOT NULL AND pf.altura_cm IS NOT NULL) AS con_datos,
                    (SELECT MAX(rd.fecha) FROM registro_diario rd WHERE rd.usuario_id = u.id) AS ultimo_registro
             FROM usuarios u
@@ -30,6 +30,7 @@ class AdminController {
             $r['admin'] = (int)$r['rol_id'] === 1;
             foreach (['activo', 'cambiar_clave', 'con_datos'] as $k) $r[$k] = (bool)$r[$k];
             $r['soy_yo'] = $r['id'] === $this->uid();
+            $r['fotos_por_dia'] = $r['fotos_por_dia'] === null ? null : (int)$r['fotos_por_dia'];
             unset($r['rol_id']);
         }
         sendSuccess($rows);
@@ -86,6 +87,16 @@ class AdminController {
             // Una clave puesta por un admin es provisoria: la persona la cambia al entrar.
             $sets[] = 'password_hash = ?'; $params[] = password_hash($clave, PASSWORD_BCRYPT);
             $sets[] = 'cambiar_clave = 1';
+        }
+        // Fotos por día con la cámara: un número propio, o null para usar el del plan.
+        if (array_key_exists('fotos_por_dia', $b)) {
+            $v = $b['fotos_por_dia'];
+            if ($v === null || $v === '') { $sets[] = 'fotos_por_dia = NULL'; }
+            else {
+                $n = (int)$v;
+                if ($n < 0 || $n > 500) sendError('Las fotos por día van de 0 a 500', 422);
+                $sets[] = 'fotos_por_dia = ?'; $params[] = $n;
+            }
         }
         if (!$sets) sendError('No hay nada para cambiar', 422);
 
