@@ -2,13 +2,13 @@
 import { Coffee, Sun, CupSoda, Moon, Zap, Dumbbell, Cookie, Utensils } from 'lucide-react'
 
 export const ETAPAS = [
-  { tipo: 'desayuno',     label: 'Desayuno',     emoji: '🌅', hora: '08:00', icono: Coffee, color: '#E8965A' },
-  { tipo: 'almuerzo',     label: 'Almuerzo',     emoji: '☀️', hora: '13:00', icono: Sun, color: '#D4A848' },
-  { tipo: 'merienda',     label: 'Merienda',     emoji: '🍵', hora: '17:00', icono: CupSoda, color: '#8B7CC4' },
-  { tipo: 'cena',         label: 'Cena',         emoji: '🌙', hora: '21:00', icono: Moon, color: '#4D9FD6' },
-  { tipo: 'pre_entreno',  label: 'Pre-entreno',  emoji: '⚡', hora: '10:00', icono: Zap, color: '#D45E72' },
-  { tipo: 'post_entreno', label: 'Post-entreno', emoji: '💪', hora: '12:00', icono: Dumbbell, color: '#4DAA9E' },
-  { tipo: 'permitidos',   label: 'Permitidos',   emoji: '✅', hora: '15:00', icono: Cookie, color: '#6E8BAA' },
+  { tipo: 'desayuno',     label: 'Desayuno',     emoji: '🌅', hora: '08:00', icono: Coffee, color: '#E8965A', imagen: '/comidas/desayuno.webp', base: '#1F0F04' },
+  { tipo: 'almuerzo',     label: 'Almuerzo',     emoji: '☀️', hora: '13:00', icono: Sun, color: '#8DB33A', imagen: '/comidas/almuerzo.webp', base: '#0C1604' },
+  { tipo: 'merienda',     label: 'Merienda',     emoji: '🍵', hora: '17:00', icono: CupSoda, color: '#8B7CC4', imagen: '/comidas/merienda.webp', base: '#120D18' },
+  { tipo: 'cena',         label: 'Cena',         emoji: '🌙', hora: '21:00', icono: Moon, color: '#4D9FD6', imagen: '/comidas/cena.webp', base: '#020916' },
+  { tipo: 'pre_entreno',  label: 'Pre-entreno',  emoji: '⚡', hora: '10:00', icono: Zap, color: '#E8663A', imagen: '/comidas/pre_entreno.webp', base: '#120601' },
+  { tipo: 'post_entreno', label: 'Post-entreno', emoji: '💪', hora: '12:00', icono: Dumbbell, color: '#3FB6C4', imagen: '/comidas/post_entreno.webp', base: '#011012' },
+  { tipo: 'permitidos',   label: 'Permitidos',   emoji: '✅', hora: '15:00', icono: Cookie, color: '#5DAE3E', imagen: '/comidas/permitidos.webp', base: '#081203' },
 ]
 export const etapa = (tipo) => ETAPAS.find(e => e.tipo === tipo) ?? { tipo, label: tipo, emoji: '🍽️', icono: Utensils, color: '#6E8BAA' }
 

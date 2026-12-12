@@ -448,3 +448,19 @@ body {
 .conclusion.bien { background: linear-gradient(135deg, var(--positive-soft), color-mix(in srgb, var(--c-menta) 12%, var(--surface))); }
 .conclusion.ojo { background: linear-gradient(135deg, var(--negative-soft), color-mix(in srgb, var(--c-oro) 14%, var(--surface))); }
 .avatar { background: linear-gradient(135deg, var(--c-durazno), var(--c-lavanda)); color: #fff; }
+
+/* Cabeceras de comida con los banners de ACTIVA2 (public/comidas/*.webp):
+   ventanitas nocturnas con el emblema de neón a la derecha. */
+.etapa-cabecera.con-imagen {
+  min-height: 88px; padding: 16px 16px 16px 20px; color: #F3F1EC;
+  background:
+    linear-gradient(90deg, var(--base) 0%, var(--base) 30%, color-mix(in srgb, var(--base) 55%, transparent) 55%, transparent 78%),
+    var(--img) right 44px center / auto 100% no-repeat,
+    var(--base);
+}
+.etapa-cabecera.con-imagen .etapa-titulo b { font-size: 17px; letter-spacing: -0.2px; text-shadow: 0 1px 8px rgba(0,0,0,.5); }
+.etapa-cabecera.con-imagen .etapa-titulo small { color: rgba(243, 241, 236, .72); }
+.etapa-cabecera.con-imagen .btn-icono { color: #F3F1EC; background: rgba(0, 0, 0, .28); backdrop-filter: blur(6px); }
+.etapa-cabecera.con-imagen .btn-agregar { background: rgba(255, 255, 255, .92); color: #1B2A3D; box-shadow: 0 0 0 4px color-mix(in srgb, var(--tinte) 35%, transparent), 0 6px 16px rgba(0,0,0,.35); }
+.etapa:has(.con-imagen)::before { display: none; }
+.etapa:has(.con-imagen) { box-shadow: var(--e2), 0 10px 28px -12px color-mix(in srgb, var(--tinte) 55%, transparent); }

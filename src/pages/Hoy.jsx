@@ -137,8 +137,9 @@ export default function Hoy() {
         const t = totalesDe(comida?.alimentos)
         return (
           <section className="tarjeta etapa" key={etapa.tipo} style={{ '--tinte': etapa.color }}>
-            <div className="etapa-cabecera">
-              <IconoTenido icono={etapa.icono} color={etapa.color} />
+            <div className={'etapa-cabecera' + (etapa.imagen ? ' con-imagen' : '')}
+              style={etapa.imagen ? { '--img': `url(${etapa.imagen})`, '--base': etapa.base } : undefined}>
+              {!etapa.imagen && <IconoTenido icono={etapa.icono} color={etapa.color} />}
               <div className="etapa-titulo">
                 <b>{etapa.label}</b>
                 <small>{comida ? `${num(t.cal)} kcal · P ${num(t.prot)} · C ${num(t.carb)} · G ${num(t.gras)}` : 'Sin registrar'}</small>
