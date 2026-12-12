@@ -32,6 +32,7 @@ require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/helpers/response.php';
 require_once __DIR__ . '/helpers/jwt.php';
 require_once __DIR__ . '/helpers/metas.php';
+require_once __DIR__ . '/helpers/migraciones.php';
 require_once __DIR__ . '/middleware/auth.php';
 require_once __DIR__ . '/controllers/AuthController.php';
 require_once __DIR__ . '/controllers/PerfilController.php';
@@ -39,7 +40,17 @@ require_once __DIR__ . '/controllers/AlimentosController.php';
 require_once __DIR__ . '/controllers/NutricionController.php';
 require_once __DIR__ . '/controllers/VisionController.php';
 
+// Sin configuración todavía: la app manda a la persona al asistente.
+if (!NUTRICHAT_INSTALADO) {
+    http_response_code(503);
+    echo json_encode(['success' => false, 'instalar' => true, 'message' => 'NutriChat todavía no está instalado. Abrí /instalar.php']);
+    exit();
+}
+
 try {
+
+// La base se pone al día sola con los archivos nuevos de db/migraciones/.
+migraciones_aplicar(getDB());
 
 $method = $_SERVER['REQUEST_METHOD'];
 $uri    = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
@@ -56,7 +67,7 @@ $noEncontrada = fn() => sendError('Ruta no encontrada', 404);
 
 // ── Públicas ────────────────────────────────────────────────
 if ($resource === '' && $method === 'GET') {
-    sendSuccess(['app' => 'NutriChat', 'ok' => true]);
+    sendSuccess(['app' => 'NutriChat', 'ok' => true, 'base_al_dia' => migraciones_error() === null]);
 }
 if ($resource === 'auth') {
     $ctrl = new AuthController();

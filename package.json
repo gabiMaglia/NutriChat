@@ -8,7 +8,6 @@
     "build": "vite build",
     "lint": "eslint . --ext js,jsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview",
-    "paquete": "vite build && node paquete.mjs",
     "api": "php -S 127.0.0.1:8080 api/index.php"
   },
   "dependencies": {

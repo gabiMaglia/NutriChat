@@ -22,7 +22,9 @@ export function AuthProvider({ children }) {
 
   useEffect(() => {
     onSesionExpirada(salir)
-    if (!sesion.token()) return
+    // Sin sesión: un saludo a la API alcanza para que, si el servidor todavía
+    // no está instalado, mande al asistente (lo resuelve lib/api.js).
+    if (!sesion.token()) { api.salud().catch(() => {}); return }
     recargarPerfil().catch(salir).finally(() => setCargando(false))
   }, [recargarPerfil, salir])
 

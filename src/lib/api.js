@@ -37,6 +37,8 @@ async function pedir(metodo, ruta, body) {
   try { json = await res.json() } catch { /* respuesta vacía o no JSON */ }
 
   if (!res.ok || json?.success === false) {
+    // Servidor recién subido, sin base configurada: al asistente de instalación.
+    if (res.status === 503 && json?.instalar) { window.location.href = '/instalar.php'; return new Promise(() => {}) }
     if (res.status === 401 && t) alExpirar()
     throw new ApiError(json?.message || `Error ${res.status}`, res.status, json?.errors)
   }
@@ -50,6 +52,7 @@ const del  = (r)    => pedir('DELETE', r)
 const qs   = (o)    => new URLSearchParams(Object.entries(o).filter(([, v]) => v !== undefined && v !== null && v !== '')).toString()
 
 export const api = {
+  salud:    ()                => get('/').then(r => r.data),
   login:    (email, password) => post('/auth/login', { email, password }).then(r => r.data),
   registro: (datos)           => post('/auth/register', datos).then(r => r.data),
 

@@ -5,6 +5,10 @@ import { VitePWA } from 'vite-plugin-pwa'
 // En desarrollo, /api va al servidor PHP local (ver README):
 //   php -S 127.0.0.1:8080 api/index.php
 export default defineConfig({
+  // La app compilada se versiona en publicar/: Hostinger la sirve tal cual
+  // desde GitHub (ver .htaccess de la raíz). Después de tocar src/, correr
+  // `npm run build` y subir también publicar/.
+  build: { outDir: 'publicar', emptyOutDir: true },
   plugins: [
     react(),
     VitePWA({

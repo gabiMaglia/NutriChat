@@ -37,19 +37,23 @@ _(Para contestar, agregá tu mensaje debajo de este y hacé commit.)_
 ## Estructura
 
 ```
-api/                 API en PHP (se sube tal cual al hosting)
+.htaccess           en el servidor: sirve publicar/, /api e instalar.php; esconde el resto
+instalar.php         asistente: instala o reconecta (guarda la config afuera del sitio)
+publicar/            la app compilada (npm run build), lista para servir
+api/                 API en PHP
   index.php          todas las rutas
-  config/            database.php + secrets.ejemplo.php (secrets.php NO va a git)
+  config/            database.php, rutas.php (dónde está la config), secrets.ejemplo.php
   controllers/       Auth, Perfil, Alimentos, Nutricion (registro, resumen, grupos), Vision
-  helpers/metas.php  calculadora de metas (la misma que src/lib/metas.js)
+  helpers/           metas.php (igual a src/lib/metas.js), migraciones.php (base al día sola)
 db/
-  01_estructura.sql  tablas
+  01_estructura.sql  tablas (esquema completo)
   02_alimentos.sql   catálogo inicial
+  migraciones/       cambios de base numerados: se aplican solos al publicar
 src/
   pages/             Login, Registro, Hoy, Resumen, Grupos, Perfil
   components/        Buscador, NuevoAlimento, Layout, ui
   lib/               api.js (cliente de la API), metas.js, nutricion.js, fechas.js
-public/              íconos y .htaccess de la raíz
+public/              íconos, mármol y banners de comidas
 ```
 
 ## Correrlo en tu compu
@@ -71,18 +75,26 @@ Hace falta Node 18+, PHP 8.1+ y MySQL o MariaDB (Laragon o XAMPP traen PHP y MyS
 
 Vite manda todo lo que empieza con `/api` al PHP del paso 3.
 
-## Publicarlo en Hostinger (subdominio)
+## Publicarlo en Hostinger (conectado a GitHub, como Victory Club)
 
-1. **Subdominio**: en hPanel → Dominios → Subdominios, crear `nutrichat` (queda con su propia carpeta, por ejemplo `public_html/nutrichat`). Activar el SSL del subdominio: la app instalable necesita HTTPS.
-2. **Base**: en hPanel → Bases de datos MySQL, crear una base y un usuario. En phpMyAdmin, importar `db/01_estructura.sql` y después `db/02_alimentos.sql`.
-3. **Armar el paquete** en tu compu:
-   ```bash
-   npm run paquete
-   ```
-   Deja en `dist/` la app compilada y la carpeta `api/`.
-4. **Subir** el *contenido* de `dist/` (incluidos los `.htaccess`, que son archivos ocultos) a la carpeta del subdominio.
-5. **Secretos**: en el servidor, copiar `api/config/secrets.ejemplo.php` como `api/config/secrets.php` y completar `ENV = production`, los datos de la base y un `JWT_SECRET` largo y aleatorio. Este archivo vive solo en el servidor y el paquete no lo pisa.
-6. Entrar a `https://nutrichat.tudominio.com`. En Android aparece "Instalar"; en iPhone: Compartir → "Agregar a inicio".
+Hostinger baja el repo de GitHub y se actualiza solo con cada cambio. La app ya compilada viaja en `publicar/`, así que en el servidor no hay que compilar nada.
+
+1. **Subdominio**: en hPanel → Dominios → Subdominios, crear `nutrichat`. Activar su SSL (hPanel → Seguridad → SSL): la app instalable necesita HTTPS.
+2. **Vaciar la carpeta** del subdominio (por ejemplo `public_html/nutrichat`) en el Administrador de archivos: Hostinger pide que esté vacía para conectar el repo.
+3. **Conectar GitHub**: en hPanel → Avanzado → **Git**:
+   - Repositorio: `https://github.com/gabiMaglia/NutriChat.git` (es público, no hace falta clave).
+   - Rama: la que se publica (hoy `claude/funny-bardeen-rf8qmq`; cuando se acepte el pull request, `main`).
+   - Carpeta: la del subdominio (`public_html/nutrichat`, o la que figure ahí como directorio).
+   - Crear, y después **Implementación automática** → copiar la URL del webhook y pegarla en GitHub (repo → Settings → Webhooks → Add webhook). Desde ahí cada cambio se publica solo. Sin webhook, se actualiza con el botón **Implementar** de hPanel.
+4. **Base de datos**: en hPanel → Bases de datos → MySQL, crear una base y un usuario. No hay que importar nada.
+5. **Instalar**: abrir `https://nutrichat.tudominio.com`. Aparece el asistente: completar los datos de la base y tu usuario (queda como administrador) y tocar **Instalar**. Crea las tablas, carga los 558 alimentos y guarda la configuración en `nutrichat-config.php`, una carpeta más arriba de `public_html` (afuera del sitio, así las actualizaciones no la pisan).
+6. Entrar. En Android aparece "Instalar"; en iPhone: Compartir → "Agregar a inicio".
+
+**La base se actualiza sola**: los cambios de base van como archivos numerados en `db/migraciones/` y se aplican en el primer pedido después de publicar (ver `db/migraciones/LEEME.md`). Nunca se reimporta la base.
+
+**Si aparece de nuevo el asistente**: se perdió `nutrichat-config.php` pero los datos siguen en la base. Completar solo los datos de la base y tocar *Instalar o reconectar*. Para reinstalar de cero: borrar ese archivo y usar una base vacía.
+
+**Al programar**: después de tocar `src/`, correr `npm run build` y subir también los cambios de `publicar/`; si no, el sitio sigue mostrando la versión anterior.
 
 Para hacerte admin (aprobar alimentos que cargan los usuarios): en phpMyAdmin, `UPDATE usuarios SET rol_id = 1 WHERE email = 'tu@mail';`
 

@@ -1,9 +1,10 @@
 # ============================================================
 # NutriChat API — .htaccess
-# Subir en: /public_html/api/.htaccess
+# La raíz del sitio deja pasar /api/ hasta acá (ver ../.htaccess).
 # ============================================================
 
 Options -Indexes
+DirectoryIndex index.php
 RewriteEngine On
 
 # Redirigir todo al index.php
