@@ -1,0 +1,30 @@
+# ============================================================
+# NutriChat API — .htaccess
+# La raíz del sitio deja pasar /api/ hasta acá (ver ../.htaccess).
+# ============================================================
+
+Options -Indexes
+DirectoryIndex index.php
+RewriteEngine On
+
+# Redirigir todo al index.php
+RewriteCond %{REQUEST_FILENAME} !-f
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteRule ^ index.php [QSA,L]
+
+# Seguridad: bloquear acceso a archivos PHP directos (excepto index)
+<FilesMatch "^(?!index).*\.php$">
+    Order Allow,Deny
+    Deny from all
+</FilesMatch>
+
+# Headers de seguridad
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "DENY"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+</IfModule>
+
+# Algunos hostings (PHP como CGI/FastCGI) no le pasan el header Authorization
+# a PHP: esto lo reenvía para que la sesión funcione igual.
+SetEnvIf Authorization "(.*)" HTTP_AUTHORIZATION=$1

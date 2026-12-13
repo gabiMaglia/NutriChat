@@ -1,0 +1,32 @@
+# ============================================================
+# NutriChat — raíz del sitio cuando Hostinger publica el repo desde GitHub
+# ============================================================
+# Hostinger copia el repo entero en la carpeta del subdominio. Lo único
+# público es:
+#   /api/...        la API en PHP (api/.htaccess la protege)
+#   /instalar.php   el asistente de instalación
+#   todo lo demás   la app ya compilada, que vive en publicar/
+# El código fuente (src/, db/, package.json, .git…) queda inaccesible: cualquier
+# otra ruta se busca dentro de publicar/ y ahí no existe.
+Options -Indexes
+DirectoryIndex disabled
+RewriteEngine On
+
+# Forzar HTTPS (la app instalable lo necesita)
+RewriteCond %{HTTPS} off
+RewriteCond %{HTTP:X-Forwarded-Proto} !https
+RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+RewriteRule ^publicar/ - [L]
+RewriteRule ^(api(/|$)|instalar\.php$) - [L]
+# Archivos (con extensión): desde la app compilada
+RewriteRule ^(.+\.[A-Za-z0-9]+)$ publicar/$1 [L]
+# Rutas de la app (/resumen, /perfil…): las resuelve React
+RewriteRule ^ publicar/index.html [L]
+
+# El service worker y el index nunca se cachean: así las actualizaciones llegan.
+<FilesMatch "^(sw\.js|index\.html|manifest\.webmanifest|registerSW\.js)$">
+  <IfModule mod_headers.c>
+    Header set Cache-Control "no-cache"
+  </IfModule>
+</FilesMatch>
